@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="60" height="25" tilewidth="24" tileheight="24" infinite="0" nextlayerid="6" nextobjectid="17">
+ <imagelayer id="1" name="corridor_2_classroom">
+  <image source="../images/corridor_2_classroom.png" width="1440" height="600"/>
+ </imagelayer>
+ <objectgroup id="2" name="collisions">
+  <object id="1" name="wall_top" x="0" y="0" width="1440" height="168"/>
+  <object id="2" name="wall_bot" x="0" y="564" width="1440" height="36"/>
+  <object id="3" name="wall_left" x="0" y="168" width="24" height="396"/>
+  <object id="4" name="wall_right" x="1416" y="168" width="24" height="396"/>
+  <object id="5" name="lockers_l" x="300" y="168" width="210" height="66"/>
+  <object id="6" name="lockers_r" x="918" y="168" width="210" height="66"/>
+  <object id="7" name="bench_0_0" x="150" y="462" width="216" height="54"/>
+  <object id="8" name="bench_0_1" x="1068" y="462" width="216" height="54"/>
+ </objectgroup>
+ <objectgroup id="3" name="tasks"/>
+ <objectgroup id="4" name="spawns">
+  <object id="9" name="from_corridor_1" x="1344" y="360">
+   <point/>
+  </object>
+  <object id="10" name="from_corridor_5" x="96" y="360">
+   <point/>
+  </object>
+  <object id="11" name="from_cafeteria" x="720" y="492">
+   <point/>
+  </object>
+  <object id="12" name="from_td_1" x="128" y="224">
+   <point/>
+  </object>
+ </objectgroup>
+ <objectgroup id="5" name="portals">
+  <object id="13" name="to_corridor_1" type="portal" x="1380" y="288" width="36" height="144">
+   <properties>
+    <property name="target_spawn" value="from_corridor_2"/>
+    <property name="target_zone" value="corridor_1_entrance"/>
+   </properties>
+  </object>
+  <object id="14" name="to_corridor_5" type="portal" x="24" y="288" width="36" height="144">
+   <properties>
+    <property name="target_spawn" value="from_corridor_2"/>
+    <property name="target_zone" value="corridor_5_amphi"/>
+   </properties>
+  </object>
+  <object id="15" name="to_cafeteria" type="portal" x="648" y="520" width="144" height="44">
+   <properties>
+    <property name="target_spawn" value="from_corridor_2"/>
+    <property name="target_zone" value="cafeteria"/>
+   </properties>
+  </object>
+  <object id="16" name="to_td_1" type="portal" x="92" y="168" width="76" height="36">
+   <properties>
+    <property name="target_spawn" value="from_corridor_2"/>
+    <property name="target_zone" value="classroom_td_1"/>
+   </properties>
+  </object>
+ </objectgroup>
+</map>

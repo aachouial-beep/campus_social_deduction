@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="60" height="40" tilewidth="24" tileheight="24" infinite="0" nextlayerid="6" nextobjectid="22">
+ <imagelayer id="1" name="library">
+  <image source="../images/library.png" width="1440" height="960"/>
+ </imagelayer>
+ <objectgroup id="2" name="collisions">
+  <object id="1" name="wall_top" x="0" y="0" width="1440" height="168"/>
+  <object id="2" name="wall_bot" x="0" y="936" width="1440" height="24"/>
+  <object id="3" name="wall_left" x="0" y="168" width="24" height="768"/>
+  <object id="4" name="wall_right" x="1416" y="168" width="24" height="768"/>
+  <object id="5" name="lib_shelf_0_0" x="90" y="264" width="330" height="84"/>
+  <object id="6" name="lib_shelf_0_1" x="1020" y="264" width="330" height="84"/>
+  <object id="7" name="lib_shelf_1_0" x="90" y="444" width="330" height="84"/>
+  <object id="8" name="lib_shelf_1_1" x="1020" y="444" width="330" height="84"/>
+  <object id="9" name="lib_shelf_2_0" x="90" y="624" width="330" height="84"/>
+  <object id="10" name="lib_shelf_2_1" x="1020" y="624" width="330" height="84"/>
+  <object id="11" name="lib_table_0_0" x="612" y="306" width="216" height="120"/>
+  <object id="12" name="lib_table_1_0" x="612" y="486" width="216" height="120"/>
+  <object id="13" name="lib_table_2_0" x="612" y="666" width="216" height="120"/>
+  <object id="14" name="lib_plant_0_0" x="48" y="804" width="78" height="78"/>
+  <object id="15" name="lib_plant_0_1" x="1308" y="804" width="78" height="78"/>
+ </objectgroup>
+ <objectgroup id="3" name="tasks">
+  <object id="16" name="lib_archive_search" type="task" x="96" y="360" width="288" height="72">
+   <properties>
+    <property name="task_id" value="lib_archive_search"/>
+    <property name="type" value="solo"/>
+   </properties>
+  </object>
+  <object id="17" name="lib_study_table" type="task" x="576" y="444" width="288" height="168">
+   <properties>
+    <property name="task_id" value="lib_study_table"/>
+    <property name="type" value="coop"/>
+   </properties>
+  </object>
+ </objectgroup>
+ <objectgroup id="4" name="spawns">
+  <object id="18" name="from_exterior" x="720" y="840">
+   <point/>
+  </object>
+  <object id="19" name="from_corridor_3" x="720" y="224">
+   <point/>
+  </object>
+ </objectgroup>
+ <objectgroup id="5" name="portals">
+  <object id="20" name="to_exterior" type="portal" x="648" y="888" width="144" height="48">
+   <properties>
+    <property name="target_spawn" value="from_library"/>
+    <property name="target_zone" value="exterior"/>
+   </properties>
+  </object>
+  <object id="21" name="to_corridor_3" type="portal" x="680" y="168" width="76" height="36">
+   <properties>
+    <property name="target_spawn" value="from_library"/>
+    <property name="target_zone" value="corridor_3_computer_lab"/>
+   </properties>
+  </object>
+ </objectgroup>
+</map>

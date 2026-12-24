@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="60" height="40" tilewidth="24" tileheight="24" infinite="0" nextlayerid="6" nextobjectid="28">
+ <imagelayer id="1" name="cafeteria">
+  <image source="../images/cafeteria.png" width="1440" height="960"/>
+ </imagelayer>
+ <objectgroup id="2" name="collisions">
+  <object id="1" name="wall_top" x="0" y="0" width="1440" height="168"/>
+  <object id="2" name="wall_bot" x="0" y="936" width="1440" height="24"/>
+  <object id="3" name="wall_left" x="0" y="168" width="24" height="768"/>
+  <object id="4" name="wall_right" x="1416" y="168" width="24" height="768"/>
+  <object id="5" name="caf_counter" x="90" y="186" width="552" height="84"/>
+  <object id="6" name="caf_vending" x="696" y="168" width="168" height="84"/>
+  <object id="7" name="caf_table_0_0" x="150" y="360" width="114" height="120"/>
+  <object id="8" name="caf_table_0_1" x="390" y="360" width="114" height="120"/>
+  <object id="9" name="caf_table_0_2" x="630" y="360" width="114" height="120"/>
+  <object id="10" name="caf_table_0_3" x="870" y="360" width="114" height="120"/>
+  <object id="11" name="caf_table_0_4" x="1152" y="360" width="114" height="120"/>
+  <object id="12" name="caf_table_1_0" x="150" y="552" width="114" height="120"/>
+  <object id="13" name="caf_table_1_1" x="390" y="552" width="114" height="120"/>
+  <object id="14" name="caf_table_1_2" x="630" y="552" width="114" height="120"/>
+  <object id="15" name="caf_table_1_3" x="870" y="552" width="114" height="120"/>
+  <object id="16" name="caf_table_1_4" x="1152" y="552" width="114" height="120"/>
+  <object id="17" name="caf_table_2_0" x="150" y="744" width="114" height="120"/>
+  <object id="18" name="caf_table_2_1" x="390" y="744" width="114" height="120"/>
+  <object id="19" name="caf_table_2_2" x="630" y="744" width="114" height="120"/>
+  <object id="20" name="caf_table_2_3" x="870" y="744" width="114" height="120"/>
+  <object id="21" name="caf_table_2_4" x="1152" y="744" width="114" height="120"/>
+ </objectgroup>
+ <objectgroup id="3" name="tasks">
+  <object id="22" name="cafe_coffee_machine" type="task" x="696" y="288" width="168" height="60">
+   <properties>
+    <property name="task_id" value="cafe_coffee_machine"/>
+    <property name="type" value="solo"/>
+   </properties>
+  </object>
+  <object id="23" name="cafe_lunch_prep" type="task" x="144" y="288" width="432" height="60">
+   <properties>
+    <property name="task_id" value="cafe_lunch_prep"/>
+    <property name="type" value="coop"/>
+   </properties>
+  </object>
+ </objectgroup>
+ <objectgroup id="4" name="spawns">
+  <object id="24" name="from_exterior" x="720" y="886">
+   <point/>
+  </object>
+  <object id="25" name="from_corridor_2" x="1328" y="224">
+   <point/>
+  </object>
+ </objectgroup>
+ <objectgroup id="5" name="portals">
+  <object id="26" name="to_exterior" type="portal" x="648" y="904" width="144" height="32">
+   <properties>
+    <property name="target_spawn" value="from_cafeteria"/>
+    <property name="target_zone" value="exterior"/>
+   </properties>
+  </object>
+  <object id="27" name="to_corridor_2" type="portal" x="1292" y="168" width="76" height="36">
+   <properties>
+    <property name="target_spawn" value="from_cafeteria"/>
+    <property name="target_zone" value="corridor_2_classroom"/>
+   </properties>
+  </object>
+ </objectgroup>
+</map>

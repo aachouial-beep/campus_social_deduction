@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="60" height="25" tilewidth="24" tileheight="24" infinite="0" nextlayerid="6" nextobjectid="19">
+ <imagelayer id="1" name="corridor_1_entrance">
+  <image source="../images/corridor_1_entrance.png" width="1440" height="600"/>
+ </imagelayer>
+ <objectgroup id="2" name="collisions">
+  <object id="1" name="wall_top" x="0" y="0" width="1440" height="168"/>
+  <object id="2" name="wall_bot" x="0" y="564" width="1440" height="36"/>
+  <object id="3" name="wall_left" x="0" y="168" width="24" height="396"/>
+  <object id="4" name="wall_right" x="1416" y="168" width="24" height="396"/>
+  <object id="5" name="vending_l" x="300" y="168" width="84" height="96"/>
+  <object id="6" name="vending_r" x="1050" y="168" width="84" height="96"/>
+  <object id="7" name="bench_0_0" x="150" y="462" width="216" height="54"/>
+  <object id="8" name="bench_0_1" x="1068" y="462" width="216" height="54"/>
+ </objectgroup>
+ <objectgroup id="3" name="tasks"/>
+ <objectgroup id="4" name="spawns">
+  <object id="9" name="from_entrance_hall_west" x="1344" y="360">
+   <point/>
+  </object>
+  <object id="10" name="from_corridor_2" x="96" y="360">
+   <point/>
+  </object>
+  <object id="11" name="from_back_corridor" x="720" y="492">
+   <point/>
+  </object>
+  <object id="12" name="from_td_1" x="158" y="224">
+   <point/>
+  </object>
+  <object id="13" name="from_td_2" x="1280" y="224">
+   <point/>
+  </object>
+ </objectgroup>
+ <objectgroup id="5" name="portals">
+  <object id="14" name="to_entrance_hall" type="portal" x="1380" y="288" width="36" height="144">
+   <properties>
+    <property name="target_spawn" value="from_corridor_1"/>
+    <property name="target_zone" value="entrance_hall"/>
+   </properties>
+  </object>
+  <object id="15" name="to_corridor_2" type="portal" x="24" y="288" width="36" height="144">
+   <properties>
+    <property name="target_spawn" value="from_corridor_1"/>
+    <property name="target_zone" value="corridor_2_classroom"/>
+   </properties>
+  </object>
+  <object id="16" name="to_back_corridor" type="portal" x="648" y="520" width="144" height="44">
+   <properties>
+    <property name="target_spawn" value="from_corridor_1"/>
+    <property name="target_zone" value="back_corridor_building"/>
+   </properties>
+  </object>
+  <object id="17" name="to_td_1" type="portal" x="120" y="168" width="76" height="36">
+   <properties>
+    <property name="target_spawn" value="from_corridor_1"/>
+    <property name="target_zone" value="classroom_td_1"/>
+   </properties>
+  </object>
+  <object id="18" name="to_td_2" type="portal" x="1244" y="168" width="76" height="36">
+   <properties>
+    <property name="target_spawn" value="from_corridor_1"/>
+    <property name="target_zone" value="classroom_td_2"/>
+   </properties>
+  </object>
+ </objectgroup>
+</map>

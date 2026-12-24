@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="60" height="25" tilewidth="24" tileheight="24" infinite="0" nextlayerid="6" nextobjectid="13">
+ <imagelayer id="1" name="corridor_5_amphi">
+  <image source="../images/corridor_5_amphi.png" width="1440" height="600"/>
+ </imagelayer>
+ <objectgroup id="2" name="collisions">
+  <object id="1" name="wall_top" x="0" y="0" width="1440" height="168"/>
+  <object id="2" name="wall_bot" x="0" y="564" width="1440" height="36"/>
+  <object id="3" name="wall_left" x="0" y="168" width="24" height="396"/>
+  <object id="4" name="wall_right" x="1416" y="168" width="24" height="396"/>
+  <object id="5" name="bench_0_0" x="240" y="192" width="210" height="54"/>
+  <object id="6" name="bench_0_1" x="972" y="192" width="210" height="54"/>
+  <object id="7" name="bench_1_0" x="240" y="462" width="210" height="54"/>
+  <object id="8" name="bench_1_1" x="972" y="462" width="210" height="54"/>
+ </objectgroup>
+ <objectgroup id="3" name="tasks"/>
+ <objectgroup id="4" name="spawns">
+  <object id="9" name="from_corridor_2" x="1344" y="360">
+   <point/>
+  </object>
+  <object id="10" name="from_amphi" x="140" y="224">
+   <point/>
+  </object>
+ </objectgroup>
+ <objectgroup id="5" name="portals">
+  <object id="11" name="to_corridor_2" type="portal" x="1380" y="288" width="36" height="144">
+   <properties>
+    <property name="target_spawn" value="from_corridor_5"/>
+    <property name="target_zone" value="corridor_2_classroom"/>
+   </properties>
+  </object>
+  <object id="12" name="to_amphi" type="portal" x="104" y="168" width="76" height="36">
+   <properties>
+    <property name="target_spawn" value="from_corridor_5"/>
+    <property name="target_zone" value="classroom_amphi"/>
+   </properties>
+  </object>
+ </objectgroup>
+</map>

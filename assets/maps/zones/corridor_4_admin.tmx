@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="60" height="25" tilewidth="24" tileheight="24" infinite="0" nextlayerid="6" nextobjectid="11">
+ <imagelayer id="1" name="corridor_4_admin">
+  <image source="../images/corridor_4_admin.png" width="1440" height="600"/>
+ </imagelayer>
+ <objectgroup id="2" name="collisions">
+  <object id="1" name="wall_top" x="0" y="0" width="1440" height="168"/>
+  <object id="2" name="wall_bot" x="0" y="564" width="1440" height="36"/>
+  <object id="3" name="wall_left" x="0" y="168" width="24" height="396"/>
+  <object id="4" name="wall_right" x="1416" y="168" width="24" height="396"/>
+  <object id="5" name="shelf_l" x="210" y="168" width="234" height="66"/>
+  <object id="6" name="shelf_r" x="1002" y="168" width="234" height="66"/>
+ </objectgroup>
+ <objectgroup id="3" name="tasks"/>
+ <objectgroup id="4" name="spawns">
+  <object id="7" name="from_corridor_3" x="96" y="360">
+   <point/>
+  </object>
+  <object id="8" name="from_admin" x="128" y="224">
+   <point/>
+  </object>
+ </objectgroup>
+ <objectgroup id="5" name="portals">
+  <object id="9" name="to_corridor_3" type="portal" x="24" y="288" width="36" height="144">
+   <properties>
+    <property name="target_spawn" value="from_corridor_4"/>
+    <property name="target_zone" value="corridor_3_computer_lab"/>
+   </properties>
+  </object>
+  <object id="10" name="to_admin" type="portal" x="92" y="168" width="76" height="36">
+   <properties>
+    <property name="target_spawn" value="from_corridor_4"/>
+    <property name="target_zone" value="admin_office"/>
+   </properties>
+  </object>
+ </objectgroup>
+</map>

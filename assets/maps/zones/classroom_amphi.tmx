@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="60" height="50" tilewidth="24" tileheight="24" infinite="0" nextlayerid="6" nextobjectid="29">
+ <imagelayer id="1" name="classroom_amphi">
+  <image source="../images/classroom_amphi.png" width="1440" height="1200"/>
+ </imagelayer>
+ <objectgroup id="2" name="collisions">
+  <object id="1" name="wall_top" x="0" y="0" width="1440" height="168"/>
+  <object id="2" name="wall_bot" x="0" y="1176" width="1440" height="24"/>
+  <object id="3" name="wall_left" x="0" y="168" width="24" height="1008"/>
+  <object id="4" name="wall_right" x="1416" y="168" width="24" height="1008"/>
+  <object id="5" name="amphi_podium" x="390" y="198" width="660" height="108"/>
+  <object id="6" name="amphi_row_0_0" x="108" y="396" width="360" height="48"/>
+  <object id="7" name="amphi_row_0_1" x="528" y="396" width="360" height="48"/>
+  <object id="8" name="amphi_row_0_2" x="972" y="396" width="360" height="48"/>
+  <object id="9" name="amphi_row_1_0" x="108" y="534" width="360" height="48"/>
+  <object id="10" name="amphi_row_1_1" x="528" y="534" width="360" height="48"/>
+  <object id="11" name="amphi_row_1_2" x="972" y="534" width="360" height="48"/>
+  <object id="12" name="amphi_row_2_0" x="108" y="672" width="360" height="48"/>
+  <object id="13" name="amphi_row_2_1" x="528" y="672" width="360" height="48"/>
+  <object id="14" name="amphi_row_2_2" x="972" y="672" width="360" height="48"/>
+  <object id="15" name="amphi_row_3_0" x="108" y="810" width="360" height="48"/>
+  <object id="16" name="amphi_row_3_1" x="528" y="810" width="360" height="48"/>
+  <object id="17" name="amphi_row_3_2" x="972" y="810" width="360" height="48"/>
+  <object id="18" name="amphi_row_4_0" x="108" y="948" width="360" height="48"/>
+  <object id="19" name="amphi_row_4_1" x="528" y="948" width="360" height="48"/>
+  <object id="20" name="amphi_row_4_2" x="972" y="948" width="360" height="48"/>
+  <object id="21" name="amphi_row_5_0" x="108" y="1086" width="360" height="48"/>
+  <object id="22" name="amphi_row_5_1" x="528" y="1086" width="360" height="48"/>
+  <object id="23" name="amphi_row_5_2" x="972" y="1086" width="360" height="48"/>
+ </objectgroup>
+ <objectgroup id="3" name="tasks">
+  <object id="24" name="amphi_presentation" type="task" x="576" y="312" width="288" height="72">
+   <properties>
+    <property name="task_id" value="amphi_presentation"/>
+    <property name="type" value="coop"/>
+   </properties>
+  </object>
+ </objectgroup>
+ <objectgroup id="4" name="spawns">
+  <object id="25" name="from_exterior" x="132" y="1060">
+   <point/>
+  </object>
+  <object id="26" name="from_corridor_5" x="132" y="1060">
+   <point/>
+  </object>
+ </objectgroup>
+ <objectgroup id="5" name="portals">
+  <object id="27" name="to_corridor_5" type="portal" x="60" y="1136" width="144" height="40">
+   <properties>
+    <property name="target_spawn" value="from_amphi"/>
+    <property name="target_zone" value="corridor_5_amphi"/>
+   </properties>
+  </object>
+  <object id="28" name="to_exterior" type="portal" x="104" y="168" width="76" height="36">
+   <properties>
+    <property name="target_spawn" value="from_amphi"/>
+    <property name="target_zone" value="exterior"/>
+   </properties>
+  </object>
+ </objectgroup>
+</map>

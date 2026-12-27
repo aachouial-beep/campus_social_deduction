@@ -125,6 +125,7 @@ def test_kill_creates_persistent_body_and_ghost_passes_walls() -> None:
     gs.add_player(1, "Saboteur")
     gs.add_player(2, "Victim")
     gs.add_player(3, "Witness")
+    gs.add_player(4, "Witness2")
     gs.start_game()
 
     # Player 1 is assigned Role.SABOTEUR in start_game().
@@ -146,7 +147,7 @@ def test_kill_creates_persistent_body_and_ghost_passes_walls() -> None:
     assert len(snap_witness["bodies"]) == 1
     assert snap_witness["bodies"][0]["player_id"] == 2
     visible_ids = {entry["id"] for entry in snap_witness["players"]}
-    assert visible_ids == {1, 3}
+    assert visible_ids == {1, 3, 4}
     sab_entry = next(e for e in snap_witness["players"] if e["id"] == 1)
     assert sab_entry["role"] is None
 
@@ -184,6 +185,8 @@ def test_create_logic_wires_to_game_state() -> None:
 
     assert logic.add_player(1, "Host") is True
     assert logic.add_player(2, "Guest") is True
+    assert logic.add_player(3, "CrewA") is True
+    assert logic.add_player(4, "CrewB") is True
     assert logic.can_cooperate(1, "task_a") is True
 
     events = logic.start_game(1)
@@ -195,7 +198,8 @@ def test_create_logic_wires_to_game_state() -> None:
     kill_out = logic.handle_action(1, p.make(p.KILL_ATTEMPT))
     assert len(kill_out) == 1
     assert kill_out[0][1]["name"] == "PLAYER_KILLED"
-    assert logic.can_cooperate(2, "task_a") is False
+    killed_pid = kill_out[0][1]["target"]
+    assert logic.can_cooperate(killed_pid, "task_a") is False
 
     state = logic.get_state_for_player(1)
     assert state["phase"] == GamePhase.PLAYING

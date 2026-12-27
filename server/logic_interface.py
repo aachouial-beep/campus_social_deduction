@@ -118,7 +118,7 @@ class GameStateLogic(GameLogic):
             body = self.state.kill_player(pid, target.player_id)
             if body is None:
                 return []
-            return [
+            outputs = [
                 (
                     None,
                     p.make(
@@ -132,10 +132,82 @@ class GameStateLogic(GameLogic):
                     ),
                 )
             ]
+            if self.state.winner is not None:
+                outputs.append((None, p.make(p.GAME_OVER, winner=self.state.winner)))
+            return outputs
+        if kind == p.REPORT_BODY:
+            if self.state.report_body(pid):
+                return [(None, p.make(p.MEETING_STARTED, caller=pid, reason="body"))]
+            return []
+        if kind == p.EMERGENCY_MEETING:
+            if self.state.call_emergency_meeting(pid):
+                return [(None, p.make(p.MEETING_STARTED, caller=pid, reason="emergency"))]
+            return []
+        if kind == p.CAST_VOTE:
+            target = "skip" if msg["target"] is None else msg["target"]
+            if not self.state.cast_vote(pid, target):
+                return []
+            if not self.state.all_alive_voted():
+                return []
+            result = self.state.resolve_votes()
+            outputs = [(None, p.make(p.VOTE_RESULT, ejected=result["ejected_id"]))]
+            if result["winner"] is not None:
+                outputs.append((None, p.make(p.GAME_OVER, winner=result["winner"])))
+            return outputs
+        if kind == p.COMPLETE_TASK:
+            task_id = msg["task_id"]
+            if not self.state.complete_task(pid, task_id):
+                return []
+            completed, total = self.state.get_task_progress()
+            outputs = [
+                (
+                    None,
+                    p.make(
+                        p.EVENT,
+                        name="TASK_COMPLETED",
+                        player_id=pid,
+                        task_id=task_id,
+                        completed=completed,
+                        total=total,
+                    ),
+                )
+            ]
+            if self.state.winner is not None:
+                outputs.append((None, p.make(p.GAME_OVER, winner=self.state.winner)))
+            return outputs
+        if kind == p.USE_ABILITY:
+            ability = msg["ability"]
+            if ability == "flash":
+                revealed = self.state.use_flash(
+                    pid,
+                    dir_x=float(msg.get("dx", 1.0)),
+                    dir_y=float(msg.get("dy", 0.0)),
+                )
+                if revealed is None:
+                    return []
+                return [(pid, p.make(p.EVENT, name="FLASH_REVEAL", players=revealed))]
+            if ability == "fake_alert":
+                alert = self.state.use_fake_alert(pid, alert_kind=str(msg.get("kind", "fake_sabotage")))
+                if alert is None:
+                    return []
+                return [(None, p.make(p.EVENT, name="FAKE_ALERT", **alert))]
+            return []
+        if kind == p.TRIGGER_SABOTAGE:
+            sab_kind = msg["kind"]
+            if self.state.trigger_sabotage(pid, sab_kind):
+                return [(None, p.make(p.EVENT, name="SABOTAGE_STARTED", kind=sab_kind))]
+            return []
+        if kind == p.REPAIR_SABOTAGE:
+            if self.state.repair_sabotage(pid):
+                return [(None, p.make(p.EVENT, name="SABOTAGE_REPAIRED", by=pid))]
+            return []
         return [(pid, p.make(p.EVENT, name="NOT_IMPLEMENTED", action=kind))]
 
     def update(self, dt: float) -> list:
+        was_winner = self.state.winner
         self.state.update(dt)
+        if was_winner is None and self.state.winner is not None:
+            return [(None, p.make(p.GAME_OVER, winner=self.state.winner))]
         return []
 
     def get_state_for_player(self, pid: int) -> dict:

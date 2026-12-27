@@ -100,12 +100,12 @@ class Faction(StrEnum):
 class Role(StrEnum):
     """The six asymmetric player roles in Campus Fest."""
 
-    STANDARD_ORGANIZER = "standard_organizer"
-    CLUB_PRESIDENT = "club_president"
-    PHOTOGRAPHER = "photographer"
+    STANDARD_ORGANIZER = "organisateur"
+    CLUB_PRESIDENT = "president_club"
+    PHOTOGRAPHER = "photographe"
     SABOTEUR = "saboteur"
-    GOSSIP = "gossip"
-    DEANS_INSPECTOR = "deans_inspector"
+    GOSSIP = "colporteur"
+    DEANS_INSPECTOR = "inspecteur"
 
 
 class GamePhase(StrEnum):

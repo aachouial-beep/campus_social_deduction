@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="40" height="30" tilewidth="24" tileheight="24" infinite="0" nextlayerid="6" nextobjectid="14">
+ <imagelayer id="1" name="admin_office">
+  <image source="../images/admin_office.png" width="960" height="720"/>
+ </imagelayer>
+ <objectgroup id="2" name="collisions">
+  <object id="1" name="wall_top" x="0" y="0" width="960" height="168"/>
+  <object id="2" name="wall_bot" x="0" y="696" width="960" height="24"/>
+  <object id="3" name="wall_left" x="0" y="168" width="24" height="528"/>
+  <object id="4" name="wall_right" x="936" y="168" width="24" height="528"/>
+  <object id="5" name="admin_bookshelf" x="618" y="168" width="270" height="66"/>
+  <object id="6" name="admin_desk" x="360" y="462" width="240" height="78"/>
+  <object id="7" name="admin_plant_0_0" x="54" y="588" width="72" height="72"/>
+  <object id="8" name="admin_plant_0_1" x="834" y="588" width="72" height="72"/>
+ </objectgroup>
+ <objectgroup id="3" name="tasks">
+  <object id="9" name="admin_paperwork" type="task" x="360" y="552" width="240" height="84">
+   <properties>
+    <property name="task_id" value="admin_paperwork"/>
+    <property name="type" value="solo"/>
+   </properties>
+  </object>
+ </objectgroup>
+ <objectgroup id="4" name="spawns">
+  <object id="10" name="from_exterior" x="480" y="640">
+   <point/>
+  </object>
+  <object id="11" name="from_corridor_4" x="128" y="224">
+   <point/>
+  </object>
+ </objectgroup>
+ <objectgroup id="5" name="portals">
+  <object id="12" name="to_exterior" type="portal" x="408" y="648" width="144" height="48">
+   <properties>
+    <property name="target_spawn" value="from_admin"/>
+    <property name="target_zone" value="exterior"/>
+   </properties>
+  </object>
+  <object id="13" name="to_corridor_4" type="portal" x="92" y="168" width="76" height="36">
+   <properties>
+    <property name="target_spawn" value="from_admin"/>
+    <property name="target_zone" value="corridor_4_admin"/>
+   </properties>
+  </object>
+ </objectgroup>
+</map>

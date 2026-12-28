@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="60" height="40" tilewidth="24" tileheight="24" infinite="0" nextlayerid="6" nextobjectid="41">
+ <imagelayer id="1" name="classroom_computer_lab">
+  <image source="../images/classroom_computer_lab.png" width="1440" height="960"/>
+ </imagelayer>
+ <objectgroup id="2" name="collisions">
+  <object id="1" name="wall_top" x="0" y="0" width="1440" height="168"/>
+  <object id="2" name="wall_bot" x="0" y="936" width="1440" height="24"/>
+  <object id="3" name="wall_left" x="0" y="168" width="24" height="768"/>
+  <object id="4" name="wall_right" x="1416" y="168" width="24" height="768"/>
+  <object id="5" name="lab_pc_0_0" x="108" y="258" width="96" height="96"/>
+  <object id="6" name="lab_pc_0_1" x="240" y="258" width="96" height="96"/>
+  <object id="7" name="lab_pc_0_2" x="372" y="258" width="96" height="96"/>
+  <object id="8" name="lab_pc_0_3" x="504" y="258" width="96" height="96"/>
+  <object id="9" name="lab_pc_0_4" x="858" y="258" width="96" height="96"/>
+  <object id="10" name="lab_pc_0_5" x="990" y="258" width="96" height="96"/>
+  <object id="11" name="lab_pc_0_6" x="1122" y="258" width="96" height="96"/>
+  <object id="12" name="lab_pc_0_7" x="1254" y="258" width="96" height="96"/>
+  <object id="13" name="lab_pc_1_0" x="108" y="438" width="96" height="96"/>
+  <object id="14" name="lab_pc_1_1" x="240" y="438" width="96" height="96"/>
+  <object id="15" name="lab_pc_1_2" x="372" y="438" width="96" height="96"/>
+  <object id="16" name="lab_pc_1_3" x="504" y="438" width="96" height="96"/>
+  <object id="17" name="lab_pc_1_4" x="858" y="438" width="96" height="96"/>
+  <object id="18" name="lab_pc_1_5" x="990" y="438" width="96" height="96"/>
+  <object id="19" name="lab_pc_1_6" x="1122" y="438" width="96" height="96"/>
+  <object id="20" name="lab_pc_1_7" x="1254" y="438" width="96" height="96"/>
+  <object id="21" name="lab_pc_2_0" x="108" y="618" width="96" height="96"/>
+  <object id="22" name="lab_pc_2_1" x="240" y="618" width="96" height="96"/>
+  <object id="23" name="lab_pc_2_2" x="372" y="618" width="96" height="96"/>
+  <object id="24" name="lab_pc_2_3" x="504" y="618" width="96" height="96"/>
+  <object id="25" name="lab_pc_2_4" x="858" y="618" width="96" height="96"/>
+  <object id="26" name="lab_pc_2_5" x="990" y="618" width="96" height="96"/>
+  <object id="27" name="lab_pc_2_6" x="1122" y="618" width="96" height="96"/>
+  <object id="28" name="lab_pc_2_7" x="1254" y="618" width="96" height="96"/>
+  <object id="29" name="lab_pc_3_0" x="108" y="798" width="96" height="96"/>
+  <object id="30" name="lab_pc_3_1" x="240" y="798" width="96" height="96"/>
+  <object id="31" name="lab_pc_3_2" x="372" y="798" width="96" height="96"/>
+  <object id="32" name="lab_pc_3_3" x="504" y="798" width="96" height="96"/>
+  <object id="33" name="lab_pc_3_4" x="858" y="798" width="96" height="96"/>
+  <object id="34" name="lab_pc_3_5" x="990" y="798" width="96" height="96"/>
+  <object id="35" name="lab_pc_3_6" x="1122" y="798" width="96" height="96"/>
+  <object id="36" name="lab_pc_3_7" x="1254" y="798" width="96" height="96"/>
+ </objectgroup>
+ <objectgroup id="3" name="tasks">
+  <object id="37" name="lab_coding" type="task" x="108" y="200" width="216" height="56">
+   <properties>
+    <property name="task_id" value="lab_coding"/>
+    <property name="type" value="solo"/>
+   </properties>
+  </object>
+  <object id="38" name="lab_debug_server" type="task" x="960" y="420" width="264" height="96">
+   <properties>
+    <property name="task_id" value="lab_debug_server"/>
+    <property name="type" value="coop"/>
+   </properties>
+  </object>
+ </objectgroup>
+ <objectgroup id="4" name="spawns">
+  <object id="39" name="from_corridor_3" x="720" y="840">
+   <point/>
+  </object>
+ </objectgroup>
+ <objectgroup id="5" name="portals">
+  <object id="40" name="to_corridor_3" type="portal" x="648" y="888" width="144" height="48">
+   <properties>
+    <property name="target_spawn" value="from_computer_lab"/>
+    <property name="target_zone" value="corridor_3_computer_lab"/>
+   </properties>
+  </object>
+ </objectgroup>
+</map>

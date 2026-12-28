@@ -1,0 +1,206 @@
+"""Unit tests for authoritative GameState and logic_interface wiring."""
+
+from __future__ import annotations
+
+import pytest
+
+from server.game_state import BodyState, GameState
+from server.logic_interface import GameLogic, GameStateLogic, create_logic
+from server.map_loader import (
+    DEFAULT_ZONES_DIR,
+    Portal,
+    Rect,
+    SpawnPoint,
+    WorldMap,
+    ZoneData,
+)
+from shared import protocol as p
+from shared.constants import GamePhase, PLAYER_HITBOX_SIZE, PLAYER_SPEED, Role
+
+
+def _build_two_zone_map() -> WorldMap:
+    """Create a deterministic two-zone WorldMap for collision & portal tests."""
+    wm = WorldMap(zones_dir=None)
+    wm.zones["exterior"] = ZoneData(
+        zone_id="exterior",
+        width=400.0,
+        height=400.0,
+        tile_width=24,
+        tile_height=24,
+        collision_rects=[Rect(x=150.0, y=50.0, width=20.0, height=200.0)],
+        spawns={"spawn_main": SpawnPoint(name="spawn_main", x=100.0, y=150.0)},
+        portals=[
+            Portal(
+                rect=Rect(x=80.0, y=320.0, width=40.0, height=40.0),
+                target_zone="library",
+                target_spawn="from_exterior",
+                name="to_library",
+            )
+        ],
+    )
+    wm.zones["library"] = ZoneData(
+        zone_id="library",
+        width=400.0,
+        height=400.0,
+        tile_width=24,
+        tile_height=24,
+        collision_rects=[Rect(x=200.0, y=0.0, width=20.0, height=300.0)],
+        spawns={"from_exterior": SpawnPoint(name="from_exterior", x=60.0, y=60.0)},
+        portals=[
+            Portal(
+                rect=Rect(x=10.0, y=10.0, width=30.0, height=30.0),
+                target_zone="exterior",
+                target_spawn="spawn_main",
+                name="to_exterior",
+            )
+        ],
+    )
+    return wm
+
+
+# ---------------------------------------------------------------------------
+# 1. Player Spawning & Lobby Tests
+# ---------------------------------------------------------------------------
+
+
+def test_add_player_spawns_in_valid_zone() -> None:
+    gs = GameState(world_map=WorldMap(DEFAULT_ZONES_DIR))
+    assert gs.phase == GamePhase.LOBBY
+    assert gs.add_player(1, "Alice") is True
+
+    pl = gs.players[1]
+    assert pl.zone_id == "exterior"
+    assert pl.zone_id in gs.zones
+    spawn = gs.zones["exterior"].spawns["spawn_main"]
+    assert (pl.x, pl.y) == (spawn.x, spawn.y)
+    assert pl.is_alive is True
+    assert pl.is_ghost is False
+
+    # Duplicate ID rejected; joining after game start rejected.
+    assert gs.add_player(1, "AliceDup") is False
+    assert gs.add_player(2, "Bob") is True
+    assert gs.start_game() is True
+    assert gs.phase == GamePhase.PLAYING
+    assert gs.add_player(3, "Charlie") is False
+
+
+# ---------------------------------------------------------------------------
+# 2. Collision & Portal Transition Tests
+# ---------------------------------------------------------------------------
+
+
+def test_move_player_collides_with_wall_and_transitions_portal() -> None:
+    wm = _build_two_zone_map()
+    gs = GameState(world_map=wm)
+    gs.add_player(1, "Alice")
+
+    # Move right toward the wall at x=150.0.
+    half_w = PLAYER_HITBOX_SIZE[0] * 0.5
+    for _ in range(10):
+        gs.move_player(1, 1.0, 0.0, 0.1)
+
+    pl = gs.players[1]
+    assert pl.zone_id == "exterior"
+    assert pl.x == pytest.approx(150.0 - half_w)
+
+    # Move down into the portal at y=[320, 360], x=[80, 120] (first step back left to x=100).
+    gs.move_player(1, -1.0, 0.0, (pl.x - 100.0) / PLAYER_SPEED)
+    for _ in range(15):
+        gs.move_player(1, 0.0, 1.0, 0.1)
+        if pl.zone_id == "library":
+            break
+
+    assert pl.zone_id == "library"
+    assert (pl.x, pl.y) == (60.0, 60.0)
+
+
+# ---------------------------------------------------------------------------
+# 3. Kill, Persistent BodyState & Ghost Wall-Passing Tests
+# ---------------------------------------------------------------------------
+
+
+def test_kill_creates_persistent_body_and_ghost_passes_walls() -> None:
+    wm = _build_two_zone_map()
+    gs = GameState(world_map=wm)
+    gs.add_player(1, "Saboteur")
+    gs.add_player(2, "Victim")
+    gs.add_player(3, "Witness")
+    gs.add_player(4, "Witness2")
+    gs.start_game()
+
+    # Player 1 is assigned Role.SABOTEUR in start_game().
+    assert gs.players[1].role == Role.SABOTEUR
+    assert gs.players[2].role == Role.STANDARD_ORGANIZER
+
+    body = gs.kill_player(1, 2)
+    assert isinstance(body, BodyState)
+    assert body.player_id == 2
+    assert body.zone_id == "exterior"
+    assert len(gs.bodies) == 1
+
+    victim = gs.players[2]
+    assert victim.is_alive is False
+    assert victim.is_ghost is True
+
+    # Witness sees body in exterior, does NOT see ghost, does NOT see Saboteur role.
+    snap_witness = gs.get_snapshot_for_player(3)
+    assert len(snap_witness["bodies"]) == 1
+    assert snap_witness["bodies"][0]["player_id"] == 2
+    visible_ids = {entry["id"] for entry in snap_witness["players"]}
+    assert visible_ids == {1, 3, 4}
+    sab_entry = next(e for e in snap_witness["players"] if e["id"] == 1)
+    assert sab_entry["role"] is None
+
+    # Witness moves into library -> body is hidden from library snapshot, but persists in exterior.
+    for _ in range(15):
+        gs.move_player(3, 0.0, 1.0, 0.1)
+        if gs.players[3].zone_id == "library":
+            break
+    assert gs.players[3].zone_id == "library"
+    assert gs.get_snapshot_for_player(3)["bodies"] == []
+    assert len(gs.bodies) == 1
+
+    # Witness returns to exterior via portal at (10..40, 10..40) -> body is still there.
+    gs.move_player(3, -1.0, -1.0, 0.3)
+    assert gs.players[3].zone_id == "exterior"
+    snap_return = gs.get_snapshot_for_player(3)
+    assert len(snap_return["bodies"]) == 1
+    assert snap_return["bodies"][0]["player_id"] == 2
+
+    # Victim (ghost) can pass straight through the exterior wall at x=[150, 170].
+    for _ in range(10):
+        gs.move_player(2, 1.0, 0.0, 0.1)
+    assert victim.x > 170.0
+
+
+# ---------------------------------------------------------------------------
+# 4. logic_interface Integration Tests
+# ---------------------------------------------------------------------------
+
+
+def test_create_logic_wires_to_game_state() -> None:
+    logic = create_logic()
+    assert isinstance(logic, GameLogic)
+    assert isinstance(logic, GameStateLogic)
+
+    assert logic.add_player(1, "Host") is True
+    assert logic.add_player(2, "Guest") is True
+    assert logic.add_player(3, "CrewA") is True
+    assert logic.add_player(4, "CrewB") is True
+    assert logic.can_cooperate(1, "task_a") is True
+
+    events = logic.start_game(1)
+    assert events == [(None, p.make(p.GAME_STARTED))]
+
+    chat_out = logic.handle_action(1, p.make(p.CHAT_MSG, text="  hello campus  "))
+    assert chat_out == [(None, p.make(p.CHAT_MSG, sender=1, text="hello campus"))]
+
+    kill_out = logic.handle_action(1, p.make(p.KILL_ATTEMPT))
+    assert len(kill_out) == 1
+    assert kill_out[0][1]["name"] == "PLAYER_KILLED"
+    killed_pid = kill_out[0][1]["target"]
+    assert logic.can_cooperate(killed_pid, "task_a") is False
+
+    state = logic.get_state_for_player(1)
+    assert state["phase"] == GamePhase.PLAYING
+    assert state["you"] == 1

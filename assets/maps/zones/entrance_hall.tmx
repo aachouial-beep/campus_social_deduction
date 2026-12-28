@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="60" height="40" tilewidth="24" tileheight="24" infinite="0" nextlayerid="6" nextobjectid="27">
+ <imagelayer id="1" name="entrance_hall">
+  <image source="../images/entrance_hall.png" width="1440" height="960"/>
+ </imagelayer>
+ <objectgroup id="2" name="collisions">
+  <object id="1" name="wall_top" x="0" y="0" width="1440" height="168"/>
+  <object id="2" name="wall_bot" x="0" y="936" width="1440" height="24"/>
+  <object id="3" name="wall_left" x="0" y="168" width="24" height="768"/>
+  <object id="4" name="wall_right" x="1416" y="168" width="24" height="768"/>
+  <object id="5" name="vending_left" x="300" y="131.91" width="84" height="132.09"/>
+  <object id="6" name="vending_right" x="1050" y="124.064" width="84" height="139.936"/>
+  <object id="7" name="center_table" x="600" y="450" width="240" height="150"/>
+  <object id="8" name="pillar_0_0" x="390" y="348" width="60" height="138"/>
+  <object id="9" name="pillar_0_1" x="1014" y="348" width="60" height="138"/>
+  <object id="10" name="pillar_1_0" x="390" y="648" width="60" height="138"/>
+  <object id="11" name="pillar_1_1" x="1014" y="648" width="60" height="138"/>
+  <object id="12" name="bench_0_0" x="90" y="510" width="210" height="54"/>
+  <object id="13" name="bench_0_1" x="1152" y="510" width="210" height="54"/>
+  <object id="14" name="plant_0_0" x="42" y="190" width="78" height="72"/>
+  <object id="15" name="plant_0_1" x="1314" y="190" width="78" height="72"/>
+  <object id="16" name="plant_1_0" x="42" y="822" width="78" height="72"/>
+  <object id="17" name="plant_1_1" x="1314" y="822" width="78" height="72"/>
+ </objectgroup>
+ <objectgroup id="3" name="tasks">
+  <object id="18" name="hub_notice_board" type="task" x="648" y="360" width="144" height="84">
+   <properties>
+    <property name="task_id" value="hub_notice_board"/>
+    <property name="type" value="solo"/>
+   </properties>
+  </object>
+ </objectgroup>
+ <objectgroup id="4" name="spawns">
+  <object id="19" name="from_exterior" x="720" y="840">
+   <point/>
+  </object>
+  <object id="20" name="from_corridor_1" x="168" y="224">
+   <point/>
+  </object>
+  <object id="21" name="from_corridor_3" x="1280" y="224">
+   <point/>
+  </object>
+  <object id="22" name="spawn_hub_1" x="528" y="336">
+   <point/>
+  </object>
+  <object id="23" name="spawn_hub_2" x="912" y="336">
+   <point/>
+  </object>
+ </objectgroup>
+ <objectgroup id="5" name="portals">
+  <object id="24" name="to_exterior" type="portal" x="648" y="888" width="144" height="48">
+   <properties>
+    <property name="target_spawn" value="from_entrance_hall"/>
+    <property name="target_zone" value="exterior"/>
+   </properties>
+  </object>
+  <object id="25" name="to_corridor_1" type="portal" x="120" y="168" width="96" height="36">
+   <properties>
+    <property name="target_spawn" value="from_entrance_hall_west"/>
+    <property name="target_zone" value="corridor_1_entrance"/>
+   </properties>
+  </object>
+  <object id="26" name="to_corridor_3" type="portal" x="1260" y="168" width="96" height="36">
+   <properties>
+    <property name="target_spawn" value="from_entrance_hall_east"/>
+    <property name="target_zone" value="corridor_3_computer_lab"/>
+   </properties>
+  </object>
+ </objectgroup>
+</map>

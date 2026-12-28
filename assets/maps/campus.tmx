@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="203" height="137" tilewidth="24" tileheight="24" infinite="0" nextlayerid="6" nextobjectid="50">
+ <imagelayer id="1" name="exterior">
+  <image source="images/full_map.png" width="4864" height="3280"/>
+ </imagelayer>
+ <objectgroup id="2" name="collisions">
+  <object id="1" name="border_top" x="0" y="0" width="4864" height="32"/>
+  <object id="2" name="border_bot" x="0" y="3248" width="4864" height="32"/>
+  <object id="3" name="border_left" x="0" y="32" width="32" height="3216"/>
+  <object id="4" name="border_right" x="4832" y="32" width="32" height="3216"/>
+  <object id="8" name="bldg_far_west" x="200" y="1460" width="1080" height="500"/>
+  <object id="31" x="1984" y="1560">
+   <polyline points="0,0 -268,254 -278,600 -372,620 -236,766 -160,714 48,806 42,834 68,870 42,888 62,924 46,944 62,966 40,992 46,1060 -2,1098 -56,1100"/>
+  </object>
+  <object id="36" x="2358" y="1636">
+   <polygon points="0,0 -154,0 -180,-12 -296,-10 -364,-86 -638,170 -650,516 -653,575.5 -706.5,581.5 -595.5,693 -533.5,636 -315.333,717.333 -312.5,735.25 -322.5,757.5 -297,787 -315,811 -298,835 -318,863 -300,886 -324,916 -324,1012 -372,1061 -419,1068 -602,1066 -623,1066 -638,1081 -641,1099 -717,1177 -721,1194 -761,1197 -808,1242 -874,1242 -919,1197 -954,1196 -961,1177 -971,1163 -993,1145 -1015,1126 -1024,1111 -1089,1055 -1164,1064 -1180,1058 -1194,1072 -1209,1072 -1241,1049 -1292,1054 -1352,998 -1348,968 -1348,899 -1374,869 -1355,848 -1376,823 -1361,803 -1362,790 -1371,776 -1347,744 -1348,708 -1130,620 -1058,695 -930,576 -987,578 -990,186 -1118,187 -1123,334 -1520,331 -1522,291 -1637,287 -1636,331 -2177,324 -2185,229 -2182,-197 -1120,-184 -1120,-5 -992,-5 -817,-6 -566,-240 -679,-359 -799,-248 -683,-348 -581,-243 -574,-237 -596,-217 -662,-283 -802,-162 -1200,-563 -1205,-654 -891,-957 -489,-551 -439,-605 -556,-726 -554,-865 -673,-856 -673,-1025 -206,-1021 -205,-796 -175,-804 -182,-819 -158,-828 -144,-822 -108,-810 -92,-778 -90,-853 -120,-830 -126,-836 -123,-864 -96,-895 -89,-1243 355,-1234 350,-658 338,-650 361,-631 371,-612 379,-594 382,-579 383,-561 385,-543 381,-531 370,-522 332,-512 332,-507 320,-497 302,-496 296,-508 257,-527 235,-559 238,-568 151,-572 151,-497 486,-488 668,-305 710,-346 631,-418 631,-496 628,-502 625,-519 1555,-1399 1854,-1098 1856,-1000 925,-123 826,-223 787,-186 997,33 1163,36 1282,42 1284,-133 2247,-123 2249,-69 2272,-67 2279,30 2287,65 2288,80 2249,78 2248,126 2278,121 2284,134 2281,151 2265,156 2264,173 2255,180 2248,187 2242,390 2193,392 2181,396 2149,398 2123,422 2119,428 2122,442 2064,479 1961,547 1878,623 1811,685 1778,717 1721,798 1673,826 1642,835 1641,805 1596,761 1586,770 1567,763 1575,743 1557,729 1526,716 1518,702 1495,667 1524,655 1549,664 1570,661 1586,630 1597,625 1612,631 1631,640 1656,624 1673,592 1698,586 1718,594 1739,610 1764,591 1785,584 1797,599 1830,572 1848,566 1875,584 1926,540 2002,489 1974,490 1970,464 1964,443 1956,442 1939,448 1923,441 1915,411 1912,393 1925,402 1907,405 1896,403 1902,413 1897,430 1873,445 1857,447 1859,464 1844,479 1827,471 1826,452 1821,454 1814,486 1804,484 1806,495 1808,501 1797,522 1777,517 1756,510 1772,486 1760,478 1763,438 1777,417 1783,390 1740,388 1738,408 1726,424 1699,429 1695,430 1695,439 1703,446 1698,467 1678,468 1658,444 1667,430 1623,413 1627,388 1587,388 1293,396 1284,305 1277,280 1255,264 1248,308 1253,317 1256,339 1165,340 1158,629 1155,640 1095,636 1129,710 1207,682 1350,828 1361,923 1349,961 1349,987 1357,973 1365,978 1377,1001 1383,1004 1392,1021 1398,1033 1391,1049 1379,1056 1394,1058 1385,1079 1369,1088 1353,1078 1352,1067 1321,1067 1318,1054 1224,1153 1169,1148 1135,1123 1118,1132 1093,1136 1079,1127 1052,1100 998,1100 972,1061 924,1102 871,1100 836,1134 795,1127 745,1153 718,1151 580,1015 581,953 579,915 579,820 740,670 839,712 883,632 819,632 819,201 531,-80 459,-6 146,0 147,-37 133,-33 122,-46 31,-46 15,-35 13,4"/>
+  </object>
+  <object id="38" x="2384.67" y="2175.35" width="124.667" height="120.623">
+   <ellipse/>
+  </object>
+  <object id="40" x="2620" y="2208">
+   <polygon points="0,0 16,14 34,-1 52,-17 49,-28 37,-34 23,-43 25,-55 26,-65 25,-91 2,-111 -28,-143 -31,-143 -40,-166 -54,-185 -75,-194 -109,-200 -124,-185 -136,-165 -143,-147 -147,-116 -142,-90 -141,-53 -125,-48 -113,-48 -98,-43 -94,-15 -103,-6 -91,5 -73,5 -60,0 -35,-5 -22,1"/>
+  </object>
+  <object id="41" x="2584" y="2295">
+   <polygon points="0,0 28,-9 46,10 59,27 70,56 70,75 67,98 55,112 42,124 34,136 12,148 8,153 4,167 -6,175 -25,181 -32,185 -43,197 -64,213 -77,236 -107,227 -133,204 -139,182 -136,165 -139,139 -139,115 -131,88 -127,78 -103,50 -74,35 -80,17 -62,-8 -32,-8 -12,-2"/>
+  </object>
+  <object id="43" x="2311" y="2290">
+   <polygon points="13,182 -14,180 -35,172 -60,158 -67,152 -79,144 -88,116 -104,92 -93,63 -80,40 -70,16 -60,2 -31,2 0,0 15,-3 24,-3 36,3 50,11 71,29 98,60 89,72 70,86 56,145 42,159 27,185"/>
+  </object>
+  <object id="44" x="2257" y="2256">
+   <polygon points="0,0 -20,-19 0,-39 19,-44 36,-60 60,-45 79,-45 88,-59 104,-59 124,-92 140,-122 128,-143 130,-173 117,-210 99,-233 81,-261 63,-261 25,-241 -13,-210 -52,-182 -71,-147 -86,-111 -106,-80 -110,-58 -111,-15 -108,21 -94,49 -80,72 -64,84 -43,76 -50,44 -39,34 -27,33 -14,27 -7,23"/>
+  </object>
+  <object id="45" x="920" y="1141.25">
+   <polygon points="0,0 23.5,-0.5 31.25,6 35,13.5 36.25,23.25 36.5,42.75 35.5,72.75 33.25,82.75 24,85.75 15.75,87.75 -1.5,85.5 -10.75,84.75 -15.5,69.75 -15.25,13.75 -9.75,4.75"/>
+  </object>
+  <object id="46" x="993.25" y="1136.25">
+   <polygon points="0,0 12.25,-3 28.75,-0.25 34.5,5.75 36.75,17.5 35.25,80.5 26.5,90.75 -2.75,91.5 -12.75,84.75 -11.25,10.75"/>
+  </object>
+  <object id="47" x="1067" y="1138.25">
+   <polygon points="0,0 12.25,-1.5 27,-1.5 35.25,6.25 39.5,19.75 38.75,71.25 37.75,79.75 31.5,82.5 25.75,84.75 5,84.75 -4,84.25 -10,75.5 -10.75,10.75"/>
+  </object>
+ </objectgroup>
+ <objectgroup id="3" name="tasks" visible="0">
+  <object id="13" name="plaza_fountain_check" type="task" x="2360" y="2140" width="144" height="120">
+   <properties>
+    <property name="task_id" value="plaza_fountain_check"/>
+    <property name="type" value="solo"/>
+   </properties>
+  </object>
+  <object id="14" name="tennis_court_cleanup" type="task" x="2920" y="480" width="240" height="180">
+   <properties>
+    <property name="task_id" value="tennis_court_cleanup"/>
+    <property name="type" value="coop"/>
+   </properties>
+  </object>
+  <object id="15" name="parking_gate_check" type="task" x="820" y="1200" width="180" height="120">
+   <properties>
+    <property name="task_id" value="parking_gate_check"/>
+    <property name="type" value="solo"/>
+   </properties>
+  </object>
+ </objectgroup>
+ <objectgroup id="4" name="spawns">
+  <object id="16" name="spawn_main" x="2432.24" y="1956.97">
+   <point/>
+  </object>
+  <object id="17" name="from_entrance_hall" x="2902.67" y="2256">
+   <point/>
+  </object>
+  <object id="18" name="from_amphi" x="1806.5" y="2261">
+   <point/>
+  </object>
+  <object id="19" name="from_library" x="3258.55" y="1559.15">
+   <point/>
+  </object>
+  <object id="20" name="from_cafeteria" x="3568" y="1548">
+   <point/>
+  </object>
+  <object id="21" name="from_td_1" x="1422.67" y="1557.09">
+   <point/>
+  </object>
+  <object id="22" name="from_admin" x="2438.79" y="1735.15">
+   <point/>
+  </object>
+  <object id="23" name="from_back_corridor" x="2841.33" y="1110.55">
+   <point/>
+  </object>
+  <object id="48" name="from_back_corridor" x="1608.85" y="1526.18">
+   <point/>
+  </object>
+ </objectgroup>
+ <objectgroup id="5" name="portals">
+  <object id="24" name="to_entrance_hall" type="portal" x="3033.45" y="2212.91" width="104" height="110">
+   <properties>
+    <property name="target_spawn" value="from_exterior"/>
+    <property name="target_zone" value="entrance_hall"/>
+   </properties>
+  </object>
+  <object id="25" name="to_amphi" type="portal" x="1718" y="2172" width="168" height="132">
+   <properties>
+    <property name="target_spawn" value="from_exterior"/>
+    <property name="target_zone" value="classroom_amphi"/>
+   </properties>
+  </object>
+  <object id="26" name="to_library" type="portal" x="3006" y="1284" width="192" height="140">
+   <properties>
+    <property name="target_spawn" value="from_exterior"/>
+    <property name="target_zone" value="library"/>
+   </properties>
+  </object>
+  <object id="27" name="to_cafeteria" type="portal" x="3470" y="1592" width="172" height="104">
+   <properties>
+    <property name="target_spawn" value="from_exterior"/>
+    <property name="target_zone" value="cafeteria"/>
+   </properties>
+  </object>
+  <object id="28" name="to_td_1" type="portal" x="1398" y="1588" width="132" height="80">
+   <properties>
+    <property name="target_spawn" value="from_exterior"/>
+    <property name="target_zone" value="classroom_td_1"/>
+   </properties>
+  </object>
+  <object id="29" name="to_admin" type="portal" x="2386.85" y="1605.7" width="108" height="74">
+   <properties>
+    <property name="target_spawn" value="from_exterior"/>
+    <property name="target_zone" value="admin_office"/>
+   </properties>
+  </object>
+  <object id="30" name="to_back_corridor" type="portal" x="2610" y="1028" width="172" height="140">
+   <properties>
+    <property name="target_spawn" value="from_exterior"/>
+    <property name="target_zone" value="back_corridor_building"/>
+   </properties>
+  </object>
+  <object id="49" name="to_back_corridor" type="portal" x="1618" y="1384" width="108" height="88">
+   <properties>
+    <property name="target_spawn" value="from_exterior"/>
+    <property name="target_zone" value="back_corridor_building"/>
+   </properties>
+  </object>
+ </objectgroup>
+</map>

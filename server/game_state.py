@@ -106,6 +106,9 @@ class SabotageState:
     kind: str
     timer: float = CRITICAL_SABOTAGE_DURATION
     triggered_by: int = 0
+    zone_id: str | None = None
+    x: float | None = None
+    y: float | None = None
 
 
 class GameState:
@@ -114,7 +117,7 @@ class GameState:
     def __init__(
         self,
         world_map: WorldMap | None = None,
-        default_zone: str = "exterior",
+        default_zone: str = "entrance_hall",
         default_spawn: str = "spawn_main",
     ) -> None:
         self.world_map: WorldMap = (
@@ -509,20 +512,8 @@ class GameState:
         return {
             "ejected_id": ejected_id,
             "votes": dict(counts),
-            "sabotage": (
-                {
-                    "kind": self.active_sabotage.kind,
-                    "timer": self.active_sabotage.timer,
-                }
-                if self.active_sabotage is not None
-                else None
-            ),
             "winner": self.winner,
         }
-
-    def get_state_for_player(self, player_id: int) -> dict:
-        """Alias for :meth:`get_snapshot_for_player`."""
-        return self.get_snapshot_for_player(player_id)
 
     # ------------------------------------------------------------------
     # Tasks System
@@ -664,11 +655,19 @@ class GameState:
     # Sabotage & Abilities
     # ------------------------------------------------------------------
 
-    def trigger_sabotage(self, player_id: int, kind: str) -> bool:
+    def trigger_sabotage(
+        self,
+        player_id: int,
+        kind: str,
+        *,
+        zone_id: str | None = None,
+        x: float | None = None,
+        y: float | None = None,
+    ) -> bool:
         """Start a 45-second critical sabotage crisis triggered by an alive Saboteur."""
         if self.phase != GamePhase.PLAYING or self.active_sabotage is not None:
             return False
-        if kind not in VALID_SABOTAGE_KINDS:
+        if not isinstance(kind, str) or kind not in VALID_SABOTAGE_KINDS:
             return False
         player = self.players.get(player_id)
         if player is None or not player.is_alive or player.faction != Faction.SABOTEURS:
@@ -678,6 +677,9 @@ class GameState:
             kind=kind,
             timer=CRITICAL_SABOTAGE_DURATION,
             triggered_by=player_id,
+            zone_id=zone_id if zone_id is not None else player.zone_id,
+            x=x if x is not None else player.x,
+            y=y if y is not None else player.y,
         )
         return True
 
@@ -697,13 +699,31 @@ class GameState:
             return True
         return False
 
-    def repair_sabotage(self, player_id: int) -> bool:
-        """Clear the active sabotage crisis when resolved by an alive player."""
+    def repair_sabotage(
+        self,
+        player_id: int,
+        *,
+        check_proximity: bool = True,
+    ) -> bool:
+        """Clear the active sabotage crisis when resolved by an alive nearby player."""
         if self.phase != GamePhase.PLAYING or self.active_sabotage is None:
             return False
         player = self.players.get(player_id)
         if player is None or not player.is_alive:
             return False
+
+        sab = self.active_sabotage
+        if (
+            check_proximity
+            and sab.zone_id is not None
+            and sab.x is not None
+            and sab.y is not None
+        ):
+            if player.zone_id != sab.zone_id:
+                return False
+            if math.hypot(sab.x - player.x, sab.y - player.y) > REPORT_RANGE:
+                return False
+
         self.active_sabotage = None
         return True
 
@@ -721,6 +741,26 @@ class GameState:
     ) -> dict | None:
         """Invoke the Gossip's fake alert ability."""
         return use_gossip_fake_alert(self, player_id, alert_kind=alert_kind)
+
+    def teleport_ghost(self, player_id: int, target_zone: str) -> bool:
+        """Teleport a ghost player to the first spawn point of ``target_zone``."""
+        player = self.players.get(player_id)
+        if player is None or not player.is_ghost:
+            return False
+        if target_zone not in self.zones:
+            return False
+
+        zone = self.zones[target_zone]
+        if zone.spawns:
+            sp = next(iter(zone.spawns.values()))
+            spawn_x, spawn_y = sp.x, sp.y
+        else:
+            spawn_x, spawn_y = zone.width * 0.5, zone.height * 0.5
+
+        player.zone_id = target_zone
+        player.x = spawn_x
+        player.y = spawn_y
+        return True
 
     def update(self, dt: float) -> None:
         """Advance per-tick timers, cooldowns, and active sabotage countdown."""
@@ -823,12 +863,48 @@ class GameState:
                 {
                     "kind": self.active_sabotage.kind,
                     "timer": self.active_sabotage.timer,
+                    "zone_id": self.active_sabotage.zone_id,
+                    "x": self.active_sabotage.x,
+                    "y": self.active_sabotage.y,
                 }
                 if self.active_sabotage is not None
                 else None
             ),
             "winner": self.winner,
         }
+
+    def get_delta_for_player(
+        self, player_id: int, last_snapshot: dict | None
+    ) -> dict:
+        """Return only fields/entities changed since ``last_snapshot`` (anti-wallhack safe)."""
+        current = self.get_snapshot_for_player(player_id)
+        if last_snapshot is None:
+            return {"full": True, **current}
+
+        delta: dict = {"full": False, "you": player_id}
+
+        prev_players = {
+            pl["id"]: pl for pl in last_snapshot.get("players", [])
+        }
+        curr_players = {pl["id"]: pl for pl in current["players"]}
+
+        changed_players = [
+            pl
+            for pid, pl in curr_players.items()
+            if prev_players.get(pid) != pl
+        ]
+        removed_ids = sorted(set(prev_players.keys()) - set(curr_players.keys()))
+
+        if changed_players:
+            delta["players"] = changed_players
+        if removed_ids:
+            delta["removed_player_ids"] = removed_ids
+
+        for key in ("phase", "zone_id", "bodies", "tasks", "task_progress", "sabotage", "winner"):
+            if current.get(key) != last_snapshot.get(key):
+                delta[key] = current.get(key)
+
+        return delta
 
     def get_state_for_player(self, player_id: int) -> dict:
         """Alias for :meth:`get_snapshot_for_player`."""

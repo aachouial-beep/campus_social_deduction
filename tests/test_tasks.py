@@ -18,8 +18,8 @@ from shared.constants import GamePhase, Role
 
 def _build_task_world() -> WorldMap:
     wm = WorldMap(zones_dir=None)
-    wm.zones["exterior"] = ZoneData(
-        zone_id="exterior",
+    wm.zones["entrance_hall"] = ZoneData(
+        zone_id="entrance_hall",
         width=500.0,
         height=500.0,
         tile_width=24,

@@ -110,7 +110,17 @@ class GameStateLogic(GameLogic):
         kind = msg["type"]
         if kind == p.CHAT_MSG:
             text = msg["text"].strip()[:200]
-            return [(None, p.make(p.CHAT_MSG, sender=pid, text=text))] if text else []
+            if not text:
+                return []
+            chat_packet = p.make(p.CHAT_MSG, sender=pid, text=text)
+            sender = self.state.players.get(pid)
+            if sender is not None and sender.is_ghost:
+                return [
+                    (target_id, chat_packet)
+                    for target_id, pl in self.state.players.items()
+                    if pl.is_ghost
+                ]
+            return [(None, chat_packet)]
         if kind == p.KILL_ATTEMPT:
             target = self.state.find_nearest_kill_target(pid)
             if target is None:
@@ -176,21 +186,48 @@ class GameStateLogic(GameLogic):
                 outputs.append((None, p.make(p.GAME_OVER, winner=self.state.winner)))
             return outputs
         if kind == p.USE_ABILITY:
-            ability = msg["ability"]
+            ability = msg.get("ability")
+            if not isinstance(ability, str):
+                return []
             if ability == "flash":
+                raw_dx = msg.get("dx", 1.0)
+                raw_dy = msg.get("dy", 0.0)
+                if (
+                    isinstance(raw_dx, bool)
+                    or isinstance(raw_dy, bool)
+                    or not isinstance(raw_dx, (int, float))
+                    or not isinstance(raw_dy, (int, float))
+                    or not math.isfinite(raw_dx)
+                    or not math.isfinite(raw_dy)
+                ):
+                    return []
                 revealed = self.state.use_flash(
                     pid,
-                    dir_x=float(msg.get("dx", 1.0)),
-                    dir_y=float(msg.get("dy", 0.0)),
+                    dir_x=float(raw_dx),
+                    dir_y=float(raw_dy),
                 )
                 if revealed is None:
                     return []
                 return [(pid, p.make(p.EVENT, name="FLASH_REVEAL", players=revealed))]
             if ability == "fake_alert":
-                alert = self.state.use_fake_alert(pid, alert_kind=str(msg.get("kind", "fake_sabotage")))
+                raw_kind = msg.get("kind", "fake_sabotage")
+                if not isinstance(raw_kind, str):
+                    return []
+                alert_kind = raw_kind.strip()[:64]
+                if not alert_kind:
+                    return []
+                alert = self.state.use_fake_alert(pid, alert_kind=alert_kind)
                 if alert is None:
                     return []
                 return [(None, p.make(p.EVENT, name="FAKE_ALERT", **alert))]
+            if ability == "ghost_teleport":
+                raw_zone = msg.get("zone_id")
+                if not isinstance(raw_zone, str) or not raw_zone.strip():
+                    return []
+                target_zone = raw_zone.strip()
+                if self.state.teleport_ghost(pid, target_zone):
+                    return [(pid, p.make(p.EVENT, name="GHOST_TELEPORTED", zone_id=target_zone))]
+                return []
             return []
         if kind == p.TRIGGER_SABOTAGE:
             sab_kind = msg["kind"]

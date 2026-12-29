@@ -1,91 +1,78 @@
-<?xml version='1.0' encoding='utf-8'?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="60" height="40" tilewidth="24" tileheight="24" infinite="0" nextlayerid="6" nextobjectid="500">
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="60" height="40" tilewidth="24" tileheight="24" infinite="0" nextlayerid="7" nextobjectid="500">
  <imagelayer id="1" name="entrance_hall">
-  <image source="../images/entrance_hall.png" width="1440" height="960" />
+  <image source="../images/entrance_hall.png" width="1440" height="960"/>
  </imagelayer>
  <objectgroup id="2" name="collisions">
-  <object id="1" name="wall_top" x="0" y="0" width="1440" height="168" />
-  <object id="2" name="wall_bot" x="0" y="936" width="1440" height="24" />
-  <object id="3" name="wall_left" x="0" y="168" width="24" height="768" />
-  <object id="4" name="wall_right" x="1416" y="168" width="24" height="768" />
-  <object id="5" name="vending_left" x="300" y="131.91" width="84" height="132.09" />
-  <object id="6" name="vending_right" x="1050" y="124.064" width="84" height="139.936" />
-  <object id="7" name="center_table" x="600" y="450" width="240" height="150" />
-  <object id="8" name="pillar_0_0" x="390" y="348" width="60" height="138" />
-  <object id="9" name="pillar_0_1" x="1014" y="348" width="60" height="138" />
-  <object id="10" name="pillar_1_0" x="390" y="648" width="60" height="138" />
-  <object id="11" name="pillar_1_1" x="1014" y="648" width="60" height="138" />
-  <object id="12" name="bench_0_0" x="90" y="510" width="210" height="54" />
-  <object id="13" name="bench_0_1" x="1152" y="510" width="210" height="54" />
-  <object id="14" name="plant_0_0" x="42" y="190" width="78" height="72" />
-  <object id="15" name="plant_0_1" x="1314" y="190" width="78" height="72" />
-  <object id="16" name="plant_1_0" x="42" y="822" width="78" height="72" />
-  <object id="17" name="plant_1_1" x="1314" y="822" width="78" height="72" />
+  <object id="1" name="wall_top" x="0" y="0" width="1440" height="168"/>
+  <object id="2" name="wall_bot" x="0" y="936" width="1440" height="24"/>
+  <object id="3" name="wall_left" x="0" y="168" width="24" height="768"/>
+  <object id="4" name="wall_right" x="1416" y="168" width="24" height="768"/>
+  <object id="5" name="vending_left" x="300" y="131.91" width="84" height="132.09"/>
+  <object id="6" name="vending_right" x="1050" y="124.064" width="84" height="139.936"/>
+  <object id="7" name="center_table" x="600" y="450" width="240" height="150"/>
+  <object id="12" name="bench_0_0" x="90" y="510" width="210" height="54"/>
+  <object id="13" name="bench_0_1" x="1152" y="510" width="210" height="54"/>
  </objectgroup>
  <objectgroup id="3" name="tasks">
-  <object id="200" name="hub_notice_board" type="task" x="648" y="360" width="144" height="84">
+  <object id="200" name="hub_notice_board" type="task" x="649.807" y="363.613" width="144" height="84">
    <properties>
-    <property name="task_id" value="hub_notice_board" />
-    <property name="type" value="solo" />
+    <property name="task_id" value="hub_notice_board"/>
+    <property name="type" value="solo"/>
    </properties>
   </object>
  </objectgroup>
  <objectgroup id="4" name="spawns">
-  <object id="201" name="from_exterior" x="720" y="824">
-   <point />
+  <object id="201" name="spawn_main" x="720" y="824">
+   <point/>
   </object>
-  <object id="202" name="from_admin_office" x="168" y="250">
-   <point />
+  <object id="202" name="from_admin_office" x="81.3333" y="318">
+   <point/>
   </object>
-  <object id="203" name="from_back_corridor_building" x="720" y="250">
-   <point />
+  <object id="203" name="from_back_corridor_building" x="709.16" y="275.293">
+   <point/>
   </object>
-  <object id="204" name="from_room6_storage" x="1280" y="250">
-   <point />
+  <object id="204" name="from_room6_storage" x="1354.67" y="619.333">
+   <point/>
   </object>
-  <object id="205" name="from_room5_meeting" x="140" y="700">
-   <point />
+  <object id="205" name="from_room5_meeting" x="80" y="628">
+   <point/>
   </object>
-  <object id="206" name="from_room3_print" x="1300" y="700">
-   <point />
+  <object id="206" name="from_room3_print" x="1344" y="796">
+   <point/>
   </object>
  </objectgroup>
  <objectgroup id="5" name="portals">
-  <object id="207" name="to_exterior" type="portal" x="648" y="888" width="144" height="48">
+  <object id="208" name="to_admin_office" type="portal" x="21.3333" y="246.667" width="18.6667" height="86.6667">
    <properties>
-    <property name="target_zone" value="exterior" />
-    <property name="target_spawn" value="from_entrance_hall" />
+    <property name="target_spawn" value="from_entrance_hall"/>
+    <property name="target_zone" value="admin_office"/>
    </properties>
   </object>
-  <object id="208" name="to_admin_office" type="portal" x="120" y="168" width="96" height="36">
+  <object id="209" name="to_back_corridor_building" type="portal" x="590.7" y="168" width="240.533" height="14.3201">
    <properties>
-    <property name="target_zone" value="admin_office" />
-    <property name="target_spawn" value="from_entrance_hall" />
+    <property name="target_spawn" value="from_entrance_hall"/>
+    <property name="target_zone" value="back_corridor_building"/>
    </properties>
   </object>
-  <object id="209" name="to_back_corridor_building" type="portal" x="672" y="168" width="96" height="36">
+  <object id="210" name="to_room6_storage" type="portal" x="1398.67" y="489.333" width="17.3333" height="121.333">
    <properties>
-    <property name="target_zone" value="back_corridor_building" />
-    <property name="target_spawn" value="from_entrance_hall" />
+    <property name="target_spawn" value="from_entrance_hall"/>
+    <property name="target_zone" value="room6_storage"/>
    </properties>
   </object>
-  <object id="210" name="to_room6_storage" type="portal" x="1232" y="168" width="96" height="36">
+  <object id="211" name="to_room5_meeting" type="portal" x="22.6667" y="497.333" width="16" height="118.667">
    <properties>
-    <property name="target_zone" value="room6_storage" />
-    <property name="target_spawn" value="from_entrance_hall" />
+    <property name="target_spawn" value="from_entrance_hall"/>
+    <property name="target_zone" value="room5_meeting"/>
    </properties>
   </object>
-  <object id="211" name="to_room5_meeting" type="portal" x="24" y="660" width="48" height="84">
+  <object id="212" name="to_room3_print" type="portal" x="1397.33" y="757.333" width="21.3333" height="120">
    <properties>
-    <property name="target_zone" value="room5_meeting" />
-    <property name="target_spawn" value="from_entrance_hall" />
-   </properties>
-  </object>
-  <object id="212" name="to_room3_print" type="portal" x="1368" y="660" width="48" height="84">
-   <properties>
-    <property name="target_zone" value="room3_print" />
-    <property name="target_spawn" value="from_entrance_hall" />
+    <property name="target_spawn" value="from_entrance_hall"/>
+    <property name="target_zone" value="room3_print"/>
    </properties>
   </object>
  </objectgroup>
+ <objectgroup id="6" name="occlusion"/>
 </map>

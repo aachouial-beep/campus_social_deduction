@@ -11,8 +11,8 @@ from shared.constants import GamePhase, Role
 
 def _build_test_world() -> WorldMap:
     wm = WorldMap(zones_dir=None)
-    wm.zones["exterior"] = ZoneData(
-        zone_id="exterior",
+    wm.zones["entrance_hall"] = ZoneData(
+        zone_id="entrance_hall",
         width=400.0,
         height=400.0,
         tile_width=24,
@@ -22,7 +22,7 @@ def _build_test_world() -> WorldMap:
             Portal(
                 rect=Rect(x=200.0, y=200.0, width=40.0, height=40.0),
                 target_zone="library",
-                target_spawn="from_exterior",
+                target_spawn="from_entrance_hall",
                 name="to_library",
             )
         ],
@@ -33,7 +33,7 @@ def _build_test_world() -> WorldMap:
         height=400.0,
         tile_width=24,
         tile_height=24,
-        spawns={"from_exterior": SpawnPoint(name="from_exterior", x=50.0, y=50.0)},
+        spawns={"from_entrance_hall": SpawnPoint(name="from_entrance_hall", x=50.0, y=50.0)},
     )
     return wm
 
@@ -106,9 +106,9 @@ def test_voting_ejects_plurality_target_and_turns_into_ghost() -> None:
     assert gs.players[4].is_ghost is True
     assert gs.phase == GamePhase.PLAYING
 
-    # Alive players teleported back to exterior spawn.
-    spawn = gs.zones["exterior"].spawns["spawn_main"]
-    assert gs.players[3].zone_id == "exterior"
+    # Alive players teleported back to entrance_hall spawn.
+    spawn = gs.zones["entrance_hall"].spawns["spawn_main"]
+    assert gs.players[3].zone_id == "entrance_hall"
     assert (gs.players[3].x, gs.players[3].y) == (spawn.x, spawn.y)
 
 

@@ -5,6 +5,7 @@ import random
 import time
 import pygame
 
+from client.client_network import ClientNetwork
 from client.renderer import GameRenderer
 from client.fov_raycast import FOVRaycaster
 from client.minigames import (
@@ -15,6 +16,10 @@ from client.minigames import (
 )
 from client.ui_voting import VotingUI
 from client.characters_viewer import CharactersViewer
+from client.campus_map_overlay import CampusMapOverlay
+from server.logic_interface import apply_movement
+from server.physics import move_and_collide, player_rect_from_center
+from shared import protocol as p
 
 
 class SoundManager:
@@ -77,6 +82,7 @@ class CampusFestClient:
         self.external_network = incoming_queue is not None and outgoing_queue is not None
         self.incoming_queue = incoming_queue or queue.Queue()
         self.outgoing_queue = outgoing_queue or queue.Queue()
+        self.network: ClientNetwork | None = None
         self.offline_test = not self.external_network
 
         # Modules Hafdi Akram
@@ -86,6 +92,9 @@ class CampusFestClient:
         self.raycaster.load_walls_from_rects(self.renderer.wall_rects)
         self.voting_ui = VotingUI(self.width, self.height, self.outgoing_queue)
         self.chars_viewer = CharactersViewer(self.width, self.height)
+        self.map_overlay = CampusMapOverlay(
+            self.width, self.height, self.renderer.world_map
+        )
 
         # Machine à états : MENU -> LOBBY -> ROLE_REVEAL -> PLAYING -> MEETING -> GAME_OVER
         self.app_state = "MENU"
@@ -114,6 +123,7 @@ class CampusFestClient:
         self.coop_timer = None
         self.coop_cancel_rect = None
         self.phone_alert_timer = 0.0
+        self.portal_cooldown = 0.0
         self.winner_info = ("Organisateurs", "Toutes les tâches du festival sont terminées !")
 
         self.game_state = {"players": {}, "bodies": [], "progress": 0.0, "blackout": False, "sabotage_timer": None, "sabotage_pos": (1240, 220), "phone_alert": None}
@@ -121,20 +131,25 @@ class CampusFestClient:
 
     def _init_demo_players(self):
         color = self.PALETTE[self.selected_color_idx]
+        sx, sy = 580.0, 540.0
+        if self.renderer.zone is not None and self.renderer.zone.spawns:
+            sp = self.renderer.zone.spawns.get("spawn_main") or next(iter(self.renderer.zone.spawns.values()))
+            sx, sy = sp.x, sp.y
         self.game_state = {
+            "zone_id": self.renderer.zone_id,
             "players": {
-                "local": {"x": 580.0, "y": 540.0, "name": self.input_pseudo or "Akram", "color": color, "is_ghost": False, "role": "Photographe", "ready": self.local_ready},
-                "p2": {"x": 700.0, "y": 530.0, "name": "Amine", "color": self.PALETTE[1], "is_ghost": False, "role": "Saboteur", "ready": True},
-                "p3": {"x": 640.0, "y": 420.0, "name": "Adem", "color": self.PALETTE[2], "is_ghost": False, "role": "Président du Club", "ready": True},
-                "p4": {"x": 850.0, "y": 540.0, "name": "Lina", "color": self.PALETTE[3], "is_ghost": False, "role": "Organisateur Standard", "ready": True},
-                "p5": {"x": 300.0, "y": 240.0, "name": "Youssef", "color": self.PALETTE[4], "is_ghost": False, "role": "Colporteur de Rumeurs", "ready": True},
-                "p6": {"x": 1180.0, "y": 240.0, "name": "Sara", "color": self.PALETTE[5], "is_ghost": False, "role": "Inspecteur du Doyen", "ready": True},
+                "local": {"x": sx, "y": sy, "name": self.input_pseudo or "Akram", "color": color, "is_ghost": False, "role": "Photographe", "ready": self.local_ready},
+                "p2": {"x": sx + 60.0, "y": sy, "name": "Amine", "color": self.PALETTE[1], "is_ghost": False, "role": "Saboteur", "ready": True},
+                "p3": {"x": sx - 60.0, "y": sy, "name": "Adem", "color": self.PALETTE[2], "is_ghost": False, "role": "Président du Club", "ready": True},
+                "p4": {"x": sx, "y": sy + 50.0, "name": "Lina", "color": self.PALETTE[3], "is_ghost": False, "role": "Organisateur Standard", "ready": True},
+                "p5": {"x": sx - 80.0, "y": sy + 50.0, "name": "Youssef", "color": self.PALETTE[4], "is_ghost": False, "role": "Colporteur de Rumeurs", "ready": True},
+                "p6": {"x": sx + 80.0, "y": sy + 50.0, "name": "Sara", "color": self.PALETTE[5], "is_ghost": False, "role": "Inspecteur du Doyen", "ready": True},
             },
-            "bodies": [{"x": 740, "y": 440}],
+            "bodies": [{"x": sx + 120.0, "y": sy + 10.0}],
             "progress": 0.0,
             "blackout": False,
             "sabotage_timer": None,
-            "sabotage_pos": (1240, 220),
+            "sabotage_pos": (sx + 200.0, sy - 120.0),
             "phone_alert": None,
         }
 
@@ -148,26 +163,163 @@ class CampusFestClient:
         self.voting_ui.start_meeting(caller, reason)
         self.sounds.play("report")
 
+    _COLOR_RGB = {
+        "red": (235, 80, 80),
+        "blue": (70, 180, 255),
+        "green": (80, 220, 120),
+        "yellow": (245, 210, 70),
+        "orange": (255, 150, 65),
+        "purple": (185, 110, 255),
+        "cyan": (80, 225, 235),
+        "pink": (245, 120, 195),
+        "lime": (150, 235, 90),
+        "teal": (65, 190, 170),
+    }
+
+    def _disconnect_network(self):
+        if self.network is not None:
+            self.network.stop()
+            self.network = None
+
+    def _connect_to_server(self):
+        host = self.input_ip.strip() or "127.0.0.1"
+        try:
+            port = int(self.input_port.strip() or "8765")
+        except ValueError:
+            self.menu_status = "Port invalide (entier attendu, ex: 8765)."
+            return
+        name = self.input_pseudo.strip() or "Joueur"
+
+        self._disconnect_network()
+        self.offline_test = False
+        self.menu_status = f"Connexion à ws://{host}:{port}..."
+        self.game_state["players"] = {}
+        self.network = ClientNetwork(
+            host,
+            port,
+            name,
+            apply_move=apply_movement,
+        )
+        self.network.start()
+        self.app_state = "LOBBY"
+
+    def _handle_server_message(self, msg: dict):
+        mtype = msg.get("type")
+        if mtype == "CONNECTED":
+            self.menu_status = "Connecté au serveur !"
+        elif mtype == "NETWORK_ERROR":
+            self.menu_status = msg.get("reason", "Erreur réseau")
+            self._disconnect_network()
+            self.offline_test = True
+            self.app_state = "MENU"
+        elif mtype == "DISCONNECTED":
+            if self.network is not None and not self.offline_test:
+                self.menu_status = "Déconnecté du serveur."
+        elif mtype == p.WELCOME:
+            self.local_player_id = msg["player_id"]
+        elif mtype == p.LOBBY_UPDATE:
+            players_dict = {}
+            for pl in msg.get("players", []):
+                pid = pl["id"]
+                players_dict[pid] = {
+                    "id": pid,
+                    "name": pl.get("name", f"Joueur {pid}"),
+                    "color": self.PALETTE[(pid - 1) % len(self.PALETTE)],
+                    "ready": True,
+                    "x": 0.0,
+                    "y": 0.0,
+                    "is_ghost": False,
+                }
+            self.game_state["players"] = players_dict
+        elif mtype == p.GAME_STARTED:
+            self.chars_viewer.is_open = False
+            self.role_reveal_timer = 2.0
+            self.app_state = "ROLE_REVEAL"
+        elif mtype == p.STATE_UPDATE:
+            viewer_zone = msg.get("zone_id")
+            if viewer_zone:
+                if viewer_zone != self.renderer.zone_id and self.renderer.world_map is not None:
+                    self.renderer.set_zone(viewer_zone)
+                    self.raycaster.load_walls_from_rects(self.renderer.wall_rects)
+                self.game_state["zone_id"] = viewer_zone
+
+            raw_players = msg.get("players", [])
+            if isinstance(raw_players, list):
+                players_dict = {}
+                for pl in raw_players:
+                    if viewer_zone and pl.get("zone_id") and pl["zone_id"] != viewer_zone:
+                        continue
+                    pid = pl["id"]
+                    raw_col = pl.get("color", "blue")
+                    col = (
+                        self._COLOR_RGB.get(raw_col, self.PALETTE[(pid - 1) % len(self.PALETTE)])
+                        if isinstance(raw_col, str)
+                        else tuple(raw_col)
+                    )
+                    players_dict[pid] = {
+                        **pl,
+                        "color": col,
+                        "role": pl.get("role") or "",
+                    }
+                self.game_state["players"] = players_dict
+            else:
+                self.game_state["players"] = raw_players
+
+            if "bodies" in msg:
+                self.game_state["bodies"] = msg["bodies"]
+            if "tasks" in msg:
+                self.game_state["tasks"] = msg["tasks"]
+            if "task_progress" in msg and isinstance(msg["task_progress"], dict):
+                self.game_state["progress"] = msg["task_progress"].get("ratio", 0.0)
+            elif "progress" in msg:
+                self.game_state["progress"] = msg["progress"]
+
+            sab = msg.get("sabotage")
+            if isinstance(sab, dict):
+                self.game_state["sabotage_timer"] = sab.get("timer")
+                self.game_state["blackout"] = sab.get("kind") == "blackout"
+            elif "sabotage" in msg:
+                self.game_state["sabotage_timer"] = None
+                self.game_state["blackout"] = False
+
+            if self.network is not None and self.network.ping_ms is not None:
+                self.ping_ms = self.network.ping_ms
+            elif "ping_ms" in msg:
+                self.ping_ms = msg["ping_ms"]
+        elif mtype == p.MEETING_STARTED:
+            self._start_meeting_local(msg.get("caller", "?"), msg.get("reason", "Urgence"))
+        elif mtype == p.CHAT_MSG:
+            self.voting_ui.add_chat_message(str(msg.get("sender", "?")), msg.get("text", ""))
+        elif mtype == "PLAYER_VOTED":
+            self.voting_ui.mark_voted(msg.get("player_id"))
+        elif mtype == p.VOTE_RESULT:
+            ejected = msg.get("ejected")
+            title = f"Joueur {ejected} expulsé !" if ejected is not None else "Personne n'est expulsé"
+            self.voting_ui.trigger_expulsion(title, msg.get("subtitle", ""))
+            self.app_state = "PLAYING"
+        elif mtype == p.GAME_OVER:
+            self.chars_viewer.is_open = False
+            self.winner_info = (str(msg.get("winner", "?")), msg.get("reason", "Fin de partie"))
+            self.app_state = "GAME_OVER"
+
     def process_network_events(self):
+        if self.network is not None:
+            for msg in self.network.poll():
+                self._handle_server_message(msg)
+            # Relaye les commandes UI (vote, chat, tâches) vers ClientNetwork
+            while not self.outgoing_queue.empty():
+                cmd = self.outgoing_queue.get_nowait()
+                ctype = cmd.get("type")
+                if ctype == "CAST_VOTE":
+                    target = cmd.get("target_id", cmd.get("target"))
+                    self.network.send(p.make(p.CAST_VOTE, target=None if target == "SKIP" else target))
+                elif ctype == "CHAT_MSG":
+                    self.network.send(p.make(p.CHAT_MSG, text=str(cmd.get("text", ""))))
+                elif ctype == "COMPLETE_TASK":
+                    self.network.send(p.make(p.COMPLETE_TASK, task_id=str(cmd.get("task_id", ""))))
+
         while not self.incoming_queue.empty():
-            msg = self.incoming_queue.get_nowait()
-            mtype = msg.get("type")
-            if mtype == "STATE_UPDATE":
-                self.game_state.update(msg)
-                if "ping_ms" in msg:
-                    self.ping_ms = msg["ping_ms"]
-            elif mtype == "MEETING_STARTED":
-                self._start_meeting_local(msg.get("caller", "?"), msg.get("reason", "Urgence"))
-            elif mtype == "CHAT_MSG":
-                self.voting_ui.add_chat_message(msg.get("sender", "?"), msg.get("text", ""))
-            elif mtype == "PLAYER_VOTED":
-                self.voting_ui.mark_voted(msg.get("player_id"))
-            elif mtype == "VOTE_RESULT":
-                self.voting_ui.trigger_expulsion(msg.get("title", "Résultat"), msg.get("subtitle", ""))
-            elif mtype == "GAME_OVER":
-                self.chars_viewer.is_open = False
-                self.winner_info = (msg.get("winner", "?"), msg.get("reason", ""))
-                self.app_state = "GAME_OVER"
+            self._handle_server_message(self.incoming_queue.get_nowait())
 
     def simulate_offline_server(self, dt):
         """Simule localement les réponses du serveur pour tester sans réseau."""
@@ -256,13 +408,31 @@ class CampusFestClient:
         step_y = dy * speed * dt
         is_ghost = p.get("is_ghost", False)
 
-        # Axe X
+        if self.renderer.zone is not None and self.renderer.world_map is not None:
+            p["x"], p["y"] = move_and_collide(
+                p["x"], p["y"], step_x, step_y, self.renderer.zone, is_ghost=is_ghost
+            )
+            if self.portal_cooldown <= 0.0:
+                prect = player_rect_from_center(p["x"], p["y"])
+                transition = self.renderer.world_map.check_portal_transition(
+                    self.renderer.zone_id, prect
+                )
+                if transition is not None:
+                    target_zone, spawn_x, spawn_y = transition
+                    self.renderer.set_zone(target_zone)
+                    self.raycaster.load_walls_from_rects(self.renderer.wall_rects)
+                    self.game_state["zone_id"] = target_zone
+                    p["x"], p["y"] = spawn_x, spawn_y
+                    self.portal_cooldown = 0.35
+            return
+
+        # Axe X (fallback)
         nx = p["x"] + step_x
         rect_x = pygame.Rect(nx - 14, p["y"] - 14, 28, 28)
         if is_ghost or not any(rect_x.colliderect(w) for w in self.renderer.wall_rects):
             p["x"] = max(20, min(self.renderer.map_width - 20, nx))
 
-        # Axe Y
+        # Axe Y (fallback)
         ny = p["y"] + step_y
         rect_y = pygame.Rect(p["x"] - 14, ny - 14, 28, 28)
         if is_ghost or not any(rect_y.colliderect(w) for w in self.renderer.wall_rects):
@@ -273,12 +443,16 @@ class CampusFestClient:
         dx = (keys[pygame.K_d] or keys[pygame.K_RIGHT]) - (keys[pygame.K_q] or keys[pygame.K_a] or keys[pygame.K_LEFT])
         dy = (keys[pygame.K_s] or keys[pygame.K_DOWN]) - (keys[pygame.K_z] or keys[pygame.K_w] or keys[pygame.K_UP])
 
+        if self.network is not None and not self.offline_test:
+            self.network.move(dt, dx, dy)
+            return
+
         if dx != 0 or dy != 0:
             self.seq += 1
             self.outgoing_queue.put({"type": "MOVE", "dx": dx, "dy": dy, "seq": self.seq, "timestamp": time.time()})
-            p = self.game_state["players"].get(self.local_player_id)
-            if p:
-                self._move_with_collision(p, dx, dy, 210.0, dt)
+            p_local = self.game_state["players"].get(self.local_player_id)
+            if p_local:
+                self._move_with_collision(p_local, dx, dy, 210.0, dt)
 
     # ---------- ÉCRANS MENU / LOBBY / ROLE / GAME OVER ----------
     def _draw_menu(self):
@@ -412,6 +586,8 @@ class CampusFestClient:
                 self.flash_active_timer = max(0.0, self.flash_active_timer - dt)
             if self.flash_cooldown > 0:
                 self.flash_cooldown = max(0.0, self.flash_cooldown - dt)
+            if self.portal_cooldown > 0:
+                self.portal_cooldown = max(0.0, self.portal_cooldown - dt)
             if self.phone_alert_timer > 0:
                 self.phone_alert_timer = max(0.0, self.phone_alert_timer - dt)
                 if self.phone_alert_timer <= 0:
@@ -455,7 +631,7 @@ class CampusFestClient:
                                 self.outgoing_queue.put({"type": "JOIN", "name": self.input_pseudo, "ip": self.input_ip, "port": self.input_port})
                                 self.app_state = "LOBBY"
                             else:
-                                self.menu_status = "Serveur d'Adem pas encore lié. Clique 'Mode Test Hors-Ligne' !"
+                                self._connect_to_server()
                     elif event.type == pygame.KEYDOWN:
                         cur = getattr(self, f"input_{self.active_field}")
                         if event.key == pygame.K_BACKSPACE:
@@ -468,15 +644,21 @@ class CampusFestClient:
                         for cx, cy, idx in getattr(self, "color_circles", []):
                             if math.hypot(event.pos[0] - cx, event.pos[1] - cy) <= 28:
                                 self.selected_color_idx = idx
-                                self.game_state["players"]["local"]["color"] = self.PALETTE[idx]
+                                if self.local_player_id in self.game_state["players"]:
+                                    self.game_state["players"][self.local_player_id]["color"] = self.PALETTE[idx]
                         if hasattr(self, "btn_ready") and self.btn_ready.collidepoint(event.pos):
                             self.local_ready = not self.local_ready
-                            self.game_state["players"]["local"]["ready"] = self.local_ready
+                            if self.local_player_id in self.game_state["players"]:
+                                self.game_state["players"][self.local_player_id]["ready"] = self.local_ready
                         elif hasattr(self, "btn_launch") and self.btn_launch.collidepoint(event.pos):
-                            self.chars_viewer.is_open = False
-                            self.role_reveal_timer = 3.0
-                            self.app_state = "ROLE_REVEAL"
+                            if self.network is not None and not self.offline_test:
+                                self.network.send(p.make(p.START_GAME))
+                            else:
+                                self.chars_viewer.is_open = False
+                                self.role_reveal_timer = 3.0
+                                self.app_state = "ROLE_REVEAL"
                         elif hasattr(self, "btn_back") and self.btn_back.collidepoint(event.pos):
+                            self._disconnect_network()
                             self.app_state = "MENU"
 
                 elif self.app_state == "ROLE_REVEAL":
@@ -493,10 +675,46 @@ class CampusFestClient:
                             self.active_minigame = None
                     else:
                         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-                            if self.coop_cancel_rect and self.coop_cancel_rect.collidepoint(event.pos):
+                            if self.map_overlay.is_open:
+                                local_p = self.game_state["players"].get(self.local_player_id, {})
+                                clicked_zone = self.map_overlay.handle_click(
+                                    event.pos, bool(local_p.get("is_ghost", False))
+                                )
+                                if clicked_zone is not None:
+                                    if self.network is not None and not self.offline_test:
+                                        self.network.send(
+                                            p.make(
+                                                p.USE_ABILITY,
+                                                ability="ghost_teleport",
+                                                zone_id=clicked_zone,
+                                            )
+                                        )
+                                    elif self.renderer.world_map is not None:
+                                        target_z = self.renderer.set_zone(clicked_zone)
+                                        if target_z is not None:
+                                            self.raycaster.load_walls_from_rects(self.renderer.wall_rects)
+                                            self.game_state["zone_id"] = clicked_zone
+                                            if target_z.spawns:
+                                                sp = next(iter(target_z.spawns.values()))
+                                                local_p["x"], local_p["y"] = sp.x, sp.y
+                                            else:
+                                                local_p["x"], local_p["y"] = target_z.width * 0.5, target_z.height * 0.5
+                                    self.map_overlay.is_open = False
+                            elif self.coop_cancel_rect and self.coop_cancel_rect.collidepoint(event.pos):
                                 self.coop_timer = None
                         elif event.type == pygame.KEYDOWN:
-                            if event.key == pygame.K_1:
+                            if event.key == pygame.K_TAB:
+                                self.map_overlay.is_open = not self.map_overlay.is_open
+                            elif self.network is not None and not self.offline_test and event.key in (pygame.K_k, pygame.K_SPACE):
+                                self.network.send(p.make(p.KILL_ATTEMPT))
+                            elif self.network is not None and not self.offline_test and event.key == pygame.K_r:
+                                self.network.send(p.make(p.REPORT_BODY))
+                            elif self.network is not None and not self.offline_test and event.key == pygame.K_e:
+                                if self.game_state.get("sabotage_timer"):
+                                    self.network.send(p.make(p.REPAIR_SABOTAGE))
+                                else:
+                                    self.network.send(p.make(p.EMERGENCY_MEETING))
+                            elif event.key == pygame.K_1:
                                 self.active_minigame = AudioMixerMinigame()
                             elif event.key == pygame.K_2:
                                 self.active_minigame = TicketPrinterMinigame()
@@ -557,7 +775,7 @@ class CampusFestClient:
             elif self.app_state == "ROLE_REVEAL":
                 self._draw_role_reveal()
             elif self.app_state == "PLAYING":
-                if not self.active_minigame and not self.chars_viewer.is_open:
+                if not self.active_minigame and not self.chars_viewer.is_open and not self.map_overlay.is_open:
                     self.handle_movement(dt)
                 elif self.active_minigame:
                     self.active_minigame.update(dt)
@@ -566,8 +784,8 @@ class CampusFestClient:
                 self.renderer.update_camera(local_p["x"], local_p["y"])
                 cam = self.renderer.draw_world(self.screen, self.game_state, self.local_player_id)
 
-                if not local_p.get("is_ghost", False):
-                    self.raycaster.draw_fog(self.screen, (local_p["x"], local_p["y"]), cam, 270, self.game_state.get("blackout", False))
+#                if not local_p.get("is_ghost", False):
+ #                   self.raycaster.draw_fog(self.screen, (local_p["x"], local_p["y"]), cam, 270, self.game_state.get("blackout", False))
 
                 if self.flash_active_timer > 0:
                     self.renderer.draw_photographer_flash(self.screen, (local_p["x"], local_p["y"]), cam, self.flash_angle, self.game_state["players"], self.local_player_id)
@@ -586,6 +804,20 @@ class CampusFestClient:
                     self.coop_timer,
                     self.offline_test,
                 )
+                self.map_overlay.draw_corner_badge(self.screen, self.renderer.zone_id)
+                if not self.offline_test:
+                    bar = pygame.Rect(0, self.height - 28, self.width, 28)
+                    pygame.draw.rect(self.screen, (15, 18, 28), bar)
+                    hint = "[ZQSD/Flèches] Bouger  |  [K/Espace] Éliminer  |  [R] Signaler  |  [E] Urgence/Réparer  |  [TAB] Carte"
+                    hint_surf = self.renderer.small_font.render(hint, True, (200, 215, 235))
+                    self.screen.blit(hint_surf, (self.width // 2 - hint_surf.get_width() // 2, self.height - 21))
+                if self.map_overlay.is_open:
+                    self.map_overlay.draw(
+                        self.screen,
+                        self.renderer.zone_id,
+                        tasks=self.game_state.get("tasks"),
+                        is_ghost=bool(local_p.get("is_ghost", False)),
+                    )
                 if self.active_minigame:
                     self.active_minigame.draw(self.screen)
 
@@ -604,6 +836,7 @@ class CampusFestClient:
 
             pygame.display.flip()
 
+        self._disconnect_network()
         pygame.quit()
 
 

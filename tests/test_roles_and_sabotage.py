@@ -14,8 +14,8 @@ from shared.constants import (
 
 def _build_simple_world() -> WorldMap:
     wm = WorldMap(zones_dir=None)
-    wm.zones["exterior"] = ZoneData(
-        zone_id="exterior",
+    wm.zones["entrance_hall"] = ZoneData(
+        zone_id="entrance_hall",
         width=600.0,
         height=600.0,
         tile_width=24,

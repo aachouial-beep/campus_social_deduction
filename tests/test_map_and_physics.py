@@ -53,7 +53,6 @@ EXPECTED_ZONES: set[str] = {
     "courtyard_amphi",
     "courtyard_amphi_2",
     "entrance_hall",
-    "exterior",
     "room1_gym",
     "room2_office",
     "room3_print",
@@ -222,18 +221,18 @@ def test_ghost_passes_through_walls_and_polygons_but_clamps_to_bounds() -> None:
 
 
 def test_portal_transition_returns_destination_and_spawn(world_map: WorldMap) -> None:
-    exterior = world_map.get_zone("exterior")
-    entrance_portal = next(p for p in exterior.portals if p.target_zone == "entrance_hall")
-    expected_spawn = world_map.get_spawn("entrance_hall", entrance_portal.target_spawn)
+    hall = world_map.get_zone("entrance_hall")
+    corridor_portal = next(p for p in hall.portals if p.target_zone == "back_corridor_building")
+    expected_spawn = world_map.get_spawn("back_corridor_building", corridor_portal.target_spawn)
 
     # Player overlapping the portal center should trigger transition.
-    px, py = entrance_portal.rect.center
+    px, py = corridor_portal.rect.center
     player_rect = player_rect_from_center(px, py)
-    transition = world_map.check_portal_transition("exterior", player_rect)
+    transition = world_map.check_portal_transition("entrance_hall", player_rect)
 
-    assert transition == ("entrance_hall", expected_spawn.x, expected_spawn.y)
+    assert transition == ("back_corridor_building", expected_spawn.x, expected_spawn.y)
 
     # Player at main spawn (away from portals) should not trigger any transition.
-    main_spawn = world_map.get_spawn("exterior", "spawn_main")
+    main_spawn = world_map.get_spawn("entrance_hall", "spawn_main")
     far_rect = player_rect_from_center(main_spawn.x, main_spawn.y)
-    assert world_map.check_portal_transition("exterior", far_rect) is None
+    assert world_map.check_portal_transition("entrance_hall", far_rect) is None

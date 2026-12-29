@@ -9,8 +9,8 @@ Usage example::
     from server.map_loader import WorldMap
 
     world_map = WorldMap()
-    zone = world_map.get_zone("exterior")
-    map_surface = pygame.image.load("assets/maps/images/full_map.png").convert_alpha()
+    zone = world_map.get_zone("entrance_hall")
+    map_surface = pygame.image.load("assets/maps/images/entrance_hall.png").convert_alpha()
     occlusions = build_occlusion_sprites(map_surface, zone.occlusions)
 
     # Each frame:

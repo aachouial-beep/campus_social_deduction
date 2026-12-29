@@ -1,16 +1,26 @@
 import math
 import os
 import re
+import xml.etree.ElementTree as ET
 from collections import deque
+from pathlib import Path
 import pygame
 try:
     import pytmx
 except ImportError:
     pytmx = None
 
+from client.occlusion import (
+    OcclusionSprite,
+    build_occlusion_sprites,
+    draw_occlusions_for_player,
+)
+from server.map_loader import DEFAULT_ZONES_DIR, WorldMap, ZoneData
+
 
 _PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _SPRITES_ROOT = os.path.join(_PROJECT_ROOT, "assets", "sprites")
+_IMAGES_ROOT = Path(_PROJECT_ROOT) / "assets" / "maps" / "images"
 
 
 def _remove_edge_bg(surf):
@@ -122,6 +132,12 @@ class GameRenderer:
         self.map_width = 1600
         self.map_height = 1100
         self.wall_rects = []
+        self.world_map: WorldMap | None = None
+        self.zone_id: str = "entrance_hall"
+        self.zone: ZoneData | None = None
+        self.occlusions: list[OcclusionSprite] = []
+        self._zone_bg_cache: dict[str, pygame.Surface | None] = {}
+        self._zone_occ_cache: dict[str, list[OcclusionSprite]] = {}
 
         self.camera_x = 0.0
         self.camera_y = 0.0
@@ -240,8 +256,79 @@ class GameRenderer:
 
         return None
 
+    def _load_zone_background(self, zone_id: str) -> pygame.Surface | None:
+        """Charge l'image de fond d'une zone TMX depuis assets/maps/images/."""
+        if zone_id in self._zone_bg_cache:
+            return self._zone_bg_cache[zone_id]
+
+        candidates: list[Path] = []
+        tmx_path = DEFAULT_ZONES_DIR / f"{zone_id}.tmx"
+        if tmx_path.is_file():
+            try:
+                root = ET.parse(tmx_path).getroot()
+                img_elem = root.find("imagelayer/image")
+                if img_elem is not None and "source" in img_elem.attrib:
+                    rel = Path(img_elem.attrib["source"])
+                    candidates.append((tmx_path.parent / rel).resolve())
+                    candidates.append(_IMAGES_ROOT / rel.name)
+            except ET.ParseError:
+                pass
+
+        candidates.append(_IMAGES_ROOT / f"{zone_id}.png")
+
+        surf: pygame.Surface | None = None
+        for path in candidates:
+            if path.is_file():
+                loaded = pygame.image.load(str(path))
+                if pygame.display.get_surface() is not None:
+                    loaded = loaded.convert_alpha()
+                surf = loaded
+                break
+
+        self._zone_bg_cache[zone_id] = surf
+        return surf
+
+    def set_zone(self, zone_id: str) -> ZoneData | None:
+        """Bascule le rendu sur ``zone_id`` (fond, murs et sprites d'occlusion)."""
+        if self.world_map is None or zone_id not in self.world_map.zones:
+            return None
+
+        zone = self.world_map.get_zone(zone_id)
+        self.zone_id = zone_id
+        self.zone = zone
+        self.map_width = int(zone.width)
+        self.map_height = int(zone.height)
+        self.wall_rects = [
+            pygame.Rect(int(r.x), int(r.y), int(r.width), int(r.height))
+            for r in zone.collision_rects
+        ]
+
+        bg = self._load_zone_background(zone_id)
+        if bg is not None:
+            self.map_surface = bg
+            if zone_id not in self._zone_occ_cache:
+                self._zone_occ_cache[zone_id] = build_occlusion_sprites(
+                    bg, zone.occlusions
+                )
+            self.occlusions = self._zone_occ_cache[zone_id]
+        else:
+            self.map_surface = pygame.Surface((self.map_width, self.map_height))
+            self.map_surface.fill((46, 54, 68))
+            self.occlusions = []
+
+        return zone
+
     def _load_map(self, map_path):
-        """Charge campus.tmx via pytmx et pré-rend les calques statiques."""
+        """Charge en priorité les zones multi-salles (assets/maps/zones/), sinon fallback."""
+        if DEFAULT_ZONES_DIR.is_dir() and any(DEFAULT_ZONES_DIR.glob("*.tmx")):
+            try:
+                self.world_map = WorldMap(DEFAULT_ZONES_DIR)
+                start_zone = "entrance_hall" if "entrance_hall" in self.world_map.zones else next(iter(self.world_map.zones))
+                self.set_zone(start_zone)
+                return
+            except Exception as exc:
+                print(f"[WARN] Chargement assets/maps/zones échoué : {exc}")
+
         if pytmx is None:
             self._create_fallback_map()
             return
@@ -312,14 +399,19 @@ class GameRenderer:
         self.camera_y = max(0.0, min(self.camera_y, max(0, self.map_height - self.height)))
 
     def draw_world(self, screen, state, local_player_id):
-        """Dessine la carte, la scène évolutive, les corps et les joueurs."""
+        """Dessine la carte, la scène évolutive, les corps, les joueurs et l'occlusion 2.5D."""
         self._ensure_sprites()
         now_ms = pygame.time.get_ticks()
+
+        desired_zone = state.get("zone_id")
+        if desired_zone and desired_zone != self.zone_id and self.world_map is not None:
+            self.set_zone(desired_zone)
 
         cam = (int(self.camera_x), int(self.camera_y))
         screen.blit(self.map_surface, (-cam[0], -cam[1]))
 
-        self._draw_festival_stage(screen, cam, state.get("progress", 0.0))
+        if self.world_map is None:
+            self._draw_festival_stage(screen, cam, state.get("progress", 0.0))
 
         sabotage_pos = state.get("sabotage_pos")
         if state.get("sabotage_timer") and sabotage_pos:
@@ -332,12 +424,27 @@ class GameRenderer:
             pygame.draw.ellipse(screen, (185, 45, 45), (bx - 18, by - 11, 36, 22))
             pygame.draw.ellipse(screen, (255, 220, 220), (bx - 18, by - 11, 36, 22), 2)
 
-        local_is_ghost = state.get("players", {}).get(local_player_id, {}).get("is_ghost", False)
-        players = sorted(state.get("players", {}).items(), key=lambda item: item[1]["y"])
+        raw_players = state.get("players", {})
+        if isinstance(raw_players, list):
+            players_map = {pl["id"]: pl for pl in raw_players if "id" in pl}
+        else:
+            players_map = raw_players
+
+        local_is_ghost = players_map.get(local_player_id, {}).get("is_ghost", False)
+        players = sorted(players_map.items(), key=lambda item: item[1]["y"])
+        occ_idx = 0
+        occlusions = self.occlusions
+
         for pid, p in players:
             is_ghost = p.get("is_ghost", False)
             if is_ghost and not local_is_ghost:
                 continue
+
+            # Dessine les morceaux d'occlusion situés derrière ce joueur (base_y <= p["y"])
+            while occ_idx < len(occlusions) and occlusions[occ_idx].base_y <= p["y"]:
+                occ = occlusions[occ_idx]
+                screen.blit(occ.surface, (occ.x - cam[0], occ.y - cam[1]))
+                occ_idx += 1
 
             anim = self._player_anim.get(pid)
             if anim is None:
@@ -392,6 +499,15 @@ class GameRenderer:
                 name_y = py - 36
 
             screen.blit(name_surf, (px - name_surf.get_width() // 2, name_y))
+
+        # Dessine les morceaux d'occlusion restants (devant tous les joueurs)
+        if occ_idx < len(occlusions):
+            draw_occlusions_for_player(
+                screen,
+                occlusions[occ_idx:],
+                player_y=float("-inf"),
+                camera_offset=cam,
+            )
 
         return cam
 

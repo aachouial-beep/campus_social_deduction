@@ -21,8 +21,8 @@ from shared.constants import GamePhase, PLAYER_HITBOX_SIZE, PLAYER_SPEED, Role
 def _build_two_zone_map() -> WorldMap:
     """Create a deterministic two-zone WorldMap for collision & portal tests."""
     wm = WorldMap(zones_dir=None)
-    wm.zones["exterior"] = ZoneData(
-        zone_id="exterior",
+    wm.zones["entrance_hall"] = ZoneData(
+        zone_id="entrance_hall",
         width=400.0,
         height=400.0,
         tile_width=24,
@@ -33,7 +33,7 @@ def _build_two_zone_map() -> WorldMap:
             Portal(
                 rect=Rect(x=80.0, y=320.0, width=40.0, height=40.0),
                 target_zone="library",
-                target_spawn="from_exterior",
+                target_spawn="from_entrance_hall",
                 name="to_library",
             )
         ],
@@ -45,13 +45,13 @@ def _build_two_zone_map() -> WorldMap:
         tile_width=24,
         tile_height=24,
         collision_rects=[Rect(x=200.0, y=0.0, width=20.0, height=300.0)],
-        spawns={"from_exterior": SpawnPoint(name="from_exterior", x=60.0, y=60.0)},
+        spawns={"from_entrance_hall": SpawnPoint(name="from_entrance_hall", x=60.0, y=60.0)},
         portals=[
             Portal(
                 rect=Rect(x=10.0, y=10.0, width=30.0, height=30.0),
-                target_zone="exterior",
+                target_zone="entrance_hall",
                 target_spawn="spawn_main",
-                name="to_exterior",
+                name="to_entrance_hall",
             )
         ],
     )
@@ -69,9 +69,9 @@ def test_add_player_spawns_in_valid_zone() -> None:
     assert gs.add_player(1, "Alice") is True
 
     pl = gs.players[1]
-    assert pl.zone_id == "exterior"
+    assert pl.zone_id == "entrance_hall"
     assert pl.zone_id in gs.zones
-    spawn = gs.zones["exterior"].spawns["spawn_main"]
+    spawn = gs.zones["entrance_hall"].spawns["spawn_main"]
     assert (pl.x, pl.y) == (spawn.x, spawn.y)
     assert pl.is_alive is True
     assert pl.is_ghost is False
@@ -100,7 +100,7 @@ def test_move_player_collides_with_wall_and_transitions_portal() -> None:
         gs.move_player(1, 1.0, 0.0, 0.1)
 
     pl = gs.players[1]
-    assert pl.zone_id == "exterior"
+    assert pl.zone_id == "entrance_hall"
     assert pl.x == pytest.approx(150.0 - half_w)
 
     # Move down into the portal at y=[320, 360], x=[80, 120] (first step back left to x=100).
@@ -135,7 +135,7 @@ def test_kill_creates_persistent_body_and_ghost_passes_walls() -> None:
     body = gs.kill_player(1, 2)
     assert isinstance(body, BodyState)
     assert body.player_id == 2
-    assert body.zone_id == "exterior"
+    assert body.zone_id == "entrance_hall"
     assert len(gs.bodies) == 1
 
     victim = gs.players[2]
@@ -162,7 +162,7 @@ def test_kill_creates_persistent_body_and_ghost_passes_walls() -> None:
 
     # Witness returns to exterior via portal at (10..40, 10..40) -> body is still there.
     gs.move_player(3, -1.0, -1.0, 0.3)
-    assert gs.players[3].zone_id == "exterior"
+    assert gs.players[3].zone_id == "entrance_hall"
     snap_return = gs.get_snapshot_for_player(3)
     assert len(snap_return["bodies"]) == 1
     assert snap_return["bodies"][0]["player_id"] == 2

@@ -1,0 +1,41 @@
+<?xml version='1.0' encoding='utf-8'?>
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="40" height="40" tilewidth="24" tileheight="24" infinite="0" nextlayerid="6" nextobjectid="500">
+ <imagelayer id="1" name="room6_storage">
+  <image source="../images/room6_storage.png" width="960" height="960" />
+ </imagelayer>
+ <objectgroup id="2" name="collisions">
+  <object id="1" name="wall_top" x="0" y="0" width="960" height="168" />
+  <object id="2" name="wall_bot" x="0" y="936" width="960" height="24" />
+  <object id="3" name="wall_left" x="0" y="168" width="24" height="768" />
+  <object id="4" name="wall_right" x="936" y="168" width="24" height="768" />
+  <object id="5" name="shelf_left" x="58" y="168" width="286" height="56" />
+  <object id="6" name="shelf_right" x="384" y="168" width="286" height="56" />
+  <object id="7" name="chairs_stack" x="72" y="282" width="154" height="146" />
+  <object id="8" name="table_mid" x="294" y="288" width="194" height="190" />
+  <object id="9" name="table_right" x="544" y="270" width="174" height="180" />
+  <object id="10" name="boxes_left" x="72" y="514" width="224" height="356" />
+  <object id="11" name="open_box_mid" x="336" y="616" width="196" height="156" />
+  <object id="12" name="boxes_right" x="576" y="622" width="316" height="232" />
+ </objectgroup>
+ <objectgroup id="3" name="tasks">
+  <object id="13" name="storage_inventory" type="task" x="530" y="500" width="140" height="80">
+   <properties>
+    <property name="task_id" value="storage_inventory" />
+    <property name="type" value="solo" />
+   </properties>
+  </object>
+ </objectgroup>
+ <objectgroup id="4" name="spawns">
+  <object id="14" name="from_entrance_hall" x="480" y="840">
+   <point />
+  </object>
+ </objectgroup>
+ <objectgroup id="5" name="portals">
+  <object id="15" name="to_entrance_hall" type="portal" x="418" y="896" width="124" height="40">
+   <properties>
+    <property name="target_zone" value="entrance_hall" />
+    <property name="target_spawn" value="from_room6_storage" />
+   </properties>
+  </object>
+ </objectgroup>
+</map>

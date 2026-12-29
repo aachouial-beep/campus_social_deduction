@@ -1,0 +1,34 @@
+<?xml version='1.0' encoding='utf-8'?>
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="48" height="36" tilewidth="24" tileheight="24" infinite="0" nextlayerid="6" nextobjectid="500">
+ <imagelayer id="1" name="room3_print">
+  <image source="../images/room3_print.png" width="1152" height="864" />
+ </imagelayer>
+ <objectgroup id="2" name="collisions">
+  <object id="1" name="wall_top" x="0" y="0" width="1152" height="168" />
+  <object id="2" name="wall_bot" x="0" y="840" width="1152" height="24" />
+  <object id="3" name="wall_left" x="0" y="168" width="24" height="672" />
+  <object id="4" name="wall_right" x="1128" y="168" width="24" height="672" />
+  <object id="5" name="glass_counter_wall" x="34" y="396" width="1084" height="152" />
+ </objectgroup>
+ <objectgroup id="3" name="tasks">
+  <object id="6" name="print_pickup_docs" type="task" x="470" y="566" width="180" height="68">
+   <properties>
+    <property name="task_id" value="print_pickup_docs" />
+    <property name="type" value="solo" />
+   </properties>
+  </object>
+ </objectgroup>
+ <objectgroup id="4" name="spawns">
+  <object id="7" name="from_entrance_hall" x="322" y="742">
+   <point />
+  </object>
+ </objectgroup>
+ <objectgroup id="5" name="portals">
+  <object id="8" name="to_entrance_hall" type="portal" x="252" y="796" width="140" height="44">
+   <properties>
+    <property name="target_zone" value="entrance_hall" />
+    <property name="target_spawn" value="from_room3_print" />
+   </properties>
+  </object>
+ </objectgroup>
+</map>

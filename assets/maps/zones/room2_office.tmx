@@ -1,0 +1,39 @@
+<?xml version='1.0' encoding='utf-8'?>
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="60" height="40" tilewidth="24" tileheight="24" infinite="0" nextlayerid="6" nextobjectid="500">
+ <imagelayer id="1" name="room2_office">
+  <image source="../images/room2_office.png" width="1440" height="960" />
+ </imagelayer>
+ <objectgroup id="2" name="collisions">
+  <object id="1" name="wall_top" x="0" y="0" width="1440" height="168" />
+  <object id="2" name="wall_bot" x="0" y="936" width="1440" height="24" />
+  <object id="3" name="wall_left" x="0" y="168" width="24" height="768" />
+  <object id="4" name="wall_right" x="1416" y="168" width="24" height="768" />
+  <object id="5" name="bookshelf_left" x="78" y="254" width="72" height="256" />
+  <object id="6" name="file_cabinets" x="552" y="112" width="268" height="120" />
+  <object id="7" name="safe_box" x="856" y="130" width="96" height="108" />
+  <object id="8" name="desk_left" x="460" y="412" width="166" height="212" />
+  <object id="9" name="desk_right" x="812" y="412" width="166" height="212" />
+  <object id="10" name="trash_bin" x="1114" y="772" width="48" height="82" />
+ </objectgroup>
+ <objectgroup id="3" name="tasks">
+  <object id="11" name="office_report_file" type="task" x="648" y="468" width="144" height="96">
+   <properties>
+    <property name="task_id" value="office_report_file" />
+    <property name="type" value="solo" />
+   </properties>
+  </object>
+ </objectgroup>
+ <objectgroup id="4" name="spawns">
+  <object id="12" name="from_corridor_1_entrance" x="720" y="830">
+   <point />
+  </object>
+ </objectgroup>
+ <objectgroup id="5" name="portals">
+  <object id="13" name="to_corridor_1_entrance" type="portal" x="656" y="896" width="128" height="40">
+   <properties>
+    <property name="target_zone" value="corridor_1_entrance" />
+    <property name="target_spawn" value="from_room2_office" />
+   </properties>
+  </object>
+ </objectgroup>
+</map>

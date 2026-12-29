@@ -1,0 +1,41 @@
+<?xml version='1.0' encoding='utf-8'?>
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="40" height="40" tilewidth="24" tileheight="24" infinite="0" nextlayerid="6" nextobjectid="500">
+ <imagelayer id="1" name="room1_gym">
+  <image source="../images/room1_gym.png" width="960" height="960" />
+ </imagelayer>
+ <objectgroup id="2" name="collisions">
+  <object id="1" name="wall_top" x="0" y="0" width="960" height="168" />
+  <object id="2" name="wall_bot" x="0" y="936" width="960" height="24" />
+  <object id="3" name="wall_left" x="0" y="168" width="24" height="768" />
+  <object id="4" name="wall_right" x="936" y="168" width="24" height="768" />
+  <object id="5" name="treadmill_1" x="66" y="168" width="82" height="224" />
+  <object id="6" name="treadmill_2" x="174" y="168" width="82" height="224" />
+  <object id="7" name="cable_machine" x="748" y="118" width="152" height="268" />
+  <object id="8" name="bench_press" x="82" y="412" width="260" height="210" />
+  <object id="9" name="exercise_bike" x="362" y="456" width="150" height="162" />
+  <object id="10" name="dumbbell_rack" x="588" y="398" width="304" height="122" />
+  <object id="11" name="ball_rack" x="58" y="706" width="214" height="96" />
+  <object id="12" name="jersey_rack" x="614" y="758" width="292" height="130" />
+ </objectgroup>
+ <objectgroup id="3" name="tasks">
+  <object id="13" name="gym_workout_check" type="task" x="360" y="660" width="160" height="80">
+   <properties>
+    <property name="task_id" value="gym_workout_check" />
+    <property name="type" value="solo" />
+   </properties>
+  </object>
+ </objectgroup>
+ <objectgroup id="4" name="spawns">
+  <object id="14" name="from_corridor_1_entrance" x="480" y="840">
+   <point />
+  </object>
+ </objectgroup>
+ <objectgroup id="5" name="portals">
+  <object id="15" name="to_corridor_1_entrance" type="portal" x="418" y="896" width="124" height="40">
+   <properties>
+    <property name="target_zone" value="corridor_1_entrance" />
+    <property name="target_spawn" value="from_room1_gym" />
+   </properties>
+  </object>
+ </objectgroup>
+</map>

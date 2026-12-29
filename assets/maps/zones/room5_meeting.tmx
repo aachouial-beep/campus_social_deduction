@@ -1,0 +1,38 @@
+<?xml version='1.0' encoding='utf-8'?>
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="60" height="40" tilewidth="24" tileheight="24" infinite="0" nextlayerid="6" nextobjectid="500">
+ <imagelayer id="1" name="room5_meeting">
+  <image source="../images/room5_meeting.png" width="1440" height="960" />
+ </imagelayer>
+ <objectgroup id="2" name="collisions">
+  <object id="1" name="wall_top" x="0" y="0" width="1440" height="168" />
+  <object id="2" name="wall_bot" x="0" y="936" width="1440" height="24" />
+  <object id="3" name="wall_left" x="0" y="168" width="24" height="768" />
+  <object id="4" name="wall_right" x="1416" y="168" width="24" height="768" />
+  <object id="5" name="conference_table" x="324" y="444" width="794" height="198" />
+  <object id="6" name="plant_tl" x="60" y="180" width="64" height="100" />
+  <object id="7" name="plant_tr" x="1316" y="180" width="64" height="100" />
+  <object id="8" name="plant_bl" x="60" y="774" width="64" height="100" />
+  <object id="9" name="plant_br" x="1316" y="774" width="64" height="100" />
+ </objectgroup>
+ <objectgroup id="3" name="tasks">
+  <object id="10" name="meeting_slide_prep" type="task" x="616" y="224" width="208" height="96">
+   <properties>
+    <property name="task_id" value="meeting_slide_prep" />
+    <property name="type" value="solo" />
+   </properties>
+  </object>
+ </objectgroup>
+ <objectgroup id="4" name="spawns">
+  <object id="11" name="from_entrance_hall" x="720" y="832">
+   <point />
+  </object>
+ </objectgroup>
+ <objectgroup id="5" name="portals">
+  <object id="12" name="to_entrance_hall" type="portal" x="656" y="896" width="128" height="40">
+   <properties>
+    <property name="target_zone" value="entrance_hall" />
+    <property name="target_spawn" value="from_room5_meeting" />
+   </properties>
+  </object>
+ </objectgroup>
+</map>

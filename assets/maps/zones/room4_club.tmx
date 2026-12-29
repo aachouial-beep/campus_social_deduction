@@ -1,0 +1,37 @@
+<?xml version='1.0' encoding='utf-8'?>
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="40" height="40" tilewidth="24" tileheight="24" infinite="0" nextlayerid="6" nextobjectid="500">
+ <imagelayer id="1" name="room4_club">
+  <image source="../images/room4_club.png" width="960" height="960" />
+ </imagelayer>
+ <objectgroup id="2" name="collisions">
+  <object id="1" name="wall_top" x="0" y="0" width="960" height="168" />
+  <object id="2" name="wall_bot" x="0" y="936" width="960" height="24" />
+  <object id="3" name="wall_left" x="0" y="168" width="24" height="768" />
+  <object id="4" name="wall_right" x="936" y="168" width="24" height="768" />
+  <object id="5" name="bench_nw" x="72" y="268" width="352" height="178" />
+  <object id="6" name="bench_ne" x="542" y="268" width="352" height="178" />
+  <object id="7" name="bench_sw" x="72" y="600" width="352" height="186" />
+  <object id="8" name="bench_se" x="542" y="540" width="352" height="246" />
+ </objectgroup>
+ <objectgroup id="3" name="tasks">
+  <object id="9" name="club_drone_repair" type="task" x="390" y="480" width="180" height="84">
+   <properties>
+    <property name="task_id" value="club_drone_repair" />
+    <property name="type" value="coop" />
+   </properties>
+  </object>
+ </objectgroup>
+ <objectgroup id="4" name="spawns">
+  <object id="10" name="from_corridor_1_entrance" x="480" y="838">
+   <point />
+  </object>
+ </objectgroup>
+ <objectgroup id="5" name="portals">
+  <object id="11" name="to_corridor_1_entrance" type="portal" x="418" y="896" width="124" height="40">
+   <properties>
+    <property name="target_zone" value="corridor_1_entrance" />
+    <property name="target_spawn" value="from_room4_club" />
+   </properties>
+  </object>
+ </objectgroup>
+</map>

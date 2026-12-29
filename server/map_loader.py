@@ -94,6 +94,17 @@ class TaskZone:
 
 
 @dataclass(frozen=True, slots=True)
+class OcclusionShape:
+    """Visual foreground occlusion piece for 2.5D Y-sorting (never blocks movement)."""
+
+    shape_type: str  # "rect" or "polygon"
+    rect: Rect
+    base_y: float
+    points: tuple[tuple[float, float], ...] = ()
+    name: str = ""
+
+
+@dataclass(frozen=True, slots=True)
 class SpawnPoint:
     """Named player spawn position in world pixel coordinates."""
 
@@ -126,6 +137,7 @@ class ZoneData:
     spawns: dict[str, SpawnPoint] = field(default_factory=dict)
     portals: list[Portal] = field(default_factory=list)
     tasks: list[TaskZone] = field(default_factory=list)
+    occlusions: list[OcclusionShape] = field(default_factory=list)
 
 
 def _read_properties(obj_elem: ET.Element) -> dict[str, str]:
@@ -201,6 +213,8 @@ def parse_tmx_zone(tmx_path: Path | str) -> ZoneData:
             _parse_portals_group(obj_group, layer_ox, layer_oy, zone)
         elif group_name == "tasks":
             _parse_tasks_group(obj_group, layer_ox, layer_oy, zone)
+        elif group_name == "occlusion":
+            _parse_occlusion_group(obj_group, layer_ox, layer_oy, zone)
 
     return zone
 
@@ -294,6 +308,72 @@ def _parse_tasks_group(
                 task_id=task_id,
                 task_type=task_type,
                 rect=Rect(x=x, y=y, width=w, height=h),
+                name=name,
+            )
+        )
+
+
+def _parse_occlusion_group(
+    obj_group: ET.Element, layer_ox: float, layer_oy: float, zone: ZoneData
+) -> None:
+    """Parse foreground ``occlusion`` shapes (rectangles and polygons) for Y-sorting.
+
+    Each object may define a custom float/int property ``base_y``. When omitted
+    or invalid, ``base_y`` defaults to the bottom edge (``max_y``) of its
+    bounding box. Occlusion shapes are strictly visual and are never added to
+    ``collision_rects`` or ``collision_polygons``.
+    """
+    for obj in obj_group.findall("object"):
+        props = _read_properties(obj)
+        ox = float(obj.attrib.get("x", "0")) + layer_ox
+        oy = float(obj.attrib.get("y", "0")) + layer_oy
+        name = obj.attrib.get("name", "")
+
+        polygon_elem = obj.find("polygon")
+        if polygon_elem is not None:
+            pts_str = polygon_elem.attrib.get("points", "")
+            pts = _parse_points(pts_str, ox, oy)
+            if len(pts) < 3:
+                continue
+            bbox = Polygon(points=pts, name=name).bounding_box
+            if bbox.width <= 0 or bbox.height <= 0:
+                continue
+            raw_base_y = props.get("base_y")
+            try:
+                base_y = float(raw_base_y) if raw_base_y not in (None, "") else bbox.bottom
+            except ValueError:
+                base_y = bbox.bottom
+            zone.occlusions.append(
+                OcclusionShape(
+                    shape_type="polygon",
+                    rect=bbox,
+                    base_y=base_y,
+                    points=pts,
+                    name=name,
+                )
+            )
+            continue
+
+        # Skip non-closed polylines or point markers in occlusion layers.
+        if obj.find("polyline") is not None or obj.find("point") is not None:
+            continue
+
+        w = float(obj.attrib.get("width", "0"))
+        h = float(obj.attrib.get("height", "0"))
+        if w <= 0 or h <= 0:
+            continue
+        bbox = Rect(x=ox, y=oy, width=w, height=h)
+        raw_base_y = props.get("base_y")
+        try:
+            base_y = float(raw_base_y) if raw_base_y not in (None, "") else bbox.bottom
+        except ValueError:
+            base_y = bbox.bottom
+        zone.occlusions.append(
+            OcclusionShape(
+                shape_type="rect",
+                rect=bbox,
+                base_y=base_y,
+                points=(),
                 name=name,
             )
         )

@@ -1,45 +1,57 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="40" height="30" tilewidth="24" tileheight="24" infinite="0" nextlayerid="6" nextobjectid="14">
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="40" height="30" tilewidth="24" tileheight="24" infinite="0" nextlayerid="7" nextobjectid="518">
  <imagelayer id="1" name="admin_office">
   <image source="../images/admin_office.png" width="960" height="720"/>
  </imagelayer>
+ <objectgroup id="6" name="occlusion">
+  <properties>
+   <property name="base_y" type="float" value="0"/>
+  </properties>
+  <object id="502" x="108.5" y="651.5">
+   <polygon points="0,0 5.125,-0.75 5.625,2.25 13.75,2.625 14.625,-0.625 20.375,-0.75 20.5,-6.625 23.25,-6.625 23.625,-22 20.5,-21.375 20.5,-27.5 17.875,-27.75 17.5,-30.25 20.125,-30.75 20.375,-48.75 17.375,-49 17.5,-55 11.5,-54.5 11.25,-57.75 2.25,-57.75 2.375,-55.125 -3.75,-54.75 -3.75,-48.75 -6.375,-48.75 -6.625,-42.625 -9.375,-42.625 -9.75,-51.75 -12.5,-51.25 -12.25,-57.625 -19,-57.625 -18.625,-60.75 -27.625,-60.375 -27.75,-57.75 -33.625,-57.625 -33.875,-51.75 -39.625,-51.6875 -39.5625,-48.625 -42.5625,-48.4375 -42.5625,-45.875 -48.5,-45.625 -48.625,-39.5 -51.75,-39.4375 -51.4375,-30.4375 -48.8125,-30.5 -48.5625,-24.5625 -42.6875,-24.4375 -42.5,-12.5625 -39.625,-12.6875 -39.75,-6.5 -37,-6.75 -36.75,-1 -31,-0.5 -31,2.5 -22,2.75 -21.5,-1 -16.25,-1 -15.5,-4 -11,-3.5 -9.75,-7 -0.5,-6.25"/>
+  </object>
+  <object id="503" x="888.197" y="652.53">
+   <polygon points="-0.909091,-0.363636 3.48864,0.522727 5.625,2.25 13.75,2.625 14.625,-0.625 20.375,-0.75 20.5,-6.625 23.25,-6.625 20.7159,-16.5455 20.5,-21.375 15.2273,-23.1364 15.5114,-28.2955 17.5,-30.25 18.3068,-29.4773 18.375,-37.8409 15.375,-38.0909 15.5,-44.0909 9.5,-43.5909 9.25,-46.8409 0.25,-46.8409 0.375,-44.2159 -5.75,-43.8409 -5.75,-37.8409 -8.375,-37.8409 -6.625,-42.4432 -9.375,-42.625 -9.75,-51.75 -12.5,-51.25 -12.25,-57.625 -19,-57.625 -18.625,-60.75 -27.625,-60.375 -27.75,-57.75 -33.625,-57.625 -33.875,-51.75 -39.625,-51.6875 -39.5625,-48.625 -42.5625,-48.4375 -42.5625,-45.875 -45.0455,-45.9886 -45.7159,-40.2273 -48.2955,-40.5284 -48.892,-30.983 -45.9034,-30.5 -48.9261,-22.1989 -51.233,-22.0739 -42.5,-12.5625 -39.625,-12.6875 -39.75,-6.5 -37,-6.75 -36.75,-1 -31,-0.5 -31,2.5 -23.2727,-6.52273 -18.5909,-13.1818 -13.3409,-13.1818 -12.5909,-16.1818 -8.09091,-15.6818 -11.75,-7.54545 -8.13636,-2.43182"/>
+  </object>
+  <object id="507" x="359.75" y="359.75" width="239.75" height="14.5"/>
+  <object id="509" x="450.125" y="345" width="59.75" height="38.75"/>
+  <object id="510" x="517.25" y="348" width="35.625" height="36"/>
+ </objectgroup>
  <objectgroup id="2" name="collisions">
   <object id="1" name="wall_top" x="0" y="0" width="960" height="168"/>
   <object id="2" name="wall_bot" x="0" y="696" width="960" height="24"/>
   <object id="3" name="wall_left" x="0" y="168" width="24" height="528"/>
   <object id="4" name="wall_right" x="936" y="168" width="24" height="528"/>
-  <object id="5" name="admin_bookshelf" x="618" y="168" width="270" height="66"/>
-  <object id="6" name="admin_desk" x="360" y="462" width="240" height="78"/>
-  <object id="7" name="admin_plant_0_0" x="54" y="588" width="72" height="72"/>
-  <object id="8" name="admin_plant_0_1" x="834" y="588" width="72" height="72"/>
+  <object id="500" x="110.333" y="665.333">
+   <polygon points="0,0 -38.3333,1.33333 -38.6667,-14 -0.666667,-14.3333"/>
+  </object>
+  <object id="501" x="858.333" y="665.667">
+   <polygon points="0,0 38,-0.666667 38,-11.6667 26.3333,-11.6667 25.6667,-14.6667 22,-15 19.6667,-20.3333 17.6667,-21.6667 17.6667,-24.6667 11,-25 7,-23 5.66667,-18 1,-17.6667"/>
+  </object>
+  <object id="513" x="360.333" y="374.333" width="239.333" height="30.3333"/>
+  <object id="514" x="590.667" y="404" width="6.33333" height="12.6667"/>
+  <object id="515" x="363.333" y="401" width="6" height="15.6667"/>
+  <object id="516" x="383.667" y="479.667" width="36.3333" height="36.6667"/>
+  <object id="517" x="540" y="479.667" width="35.3333" height="36.6667"/>
  </objectgroup>
- <objectgroup id="3" name="tasks">
-  <object id="9" name="admin_paperwork" type="task" x="360" y="552" width="240" height="84">
+ <objectgroup id="3" name="tasks" visible="0">
+  <object id="200" name="admin_paperwork" type="task" x="448" y="403" width="74" height="52">
    <properties>
     <property name="task_id" value="admin_paperwork"/>
     <property name="type" value="solo"/>
    </properties>
   </object>
  </objectgroup>
- <objectgroup id="4" name="spawns">
-  <object id="10" name="from_exterior" x="480" y="640">
-   <point/>
-  </object>
-  <object id="11" name="from_corridor_4" x="128" y="224">
+ <objectgroup id="4" name="spawns" visible="0">
+  <object id="201" name="from_entrance_hall" x="479" y="612">
    <point/>
   </object>
  </objectgroup>
- <objectgroup id="5" name="portals">
-  <object id="12" name="to_exterior" type="portal" x="408" y="648" width="144" height="48">
+ <objectgroup id="5" name="portals" visible="0">
+  <object id="202" name="to_entrance_hall" type="portal" x="421" y="655" width="120" height="25">
    <properties>
-    <property name="target_spawn" value="from_admin"/>
-    <property name="target_zone" value="exterior"/>
-   </properties>
-  </object>
-  <object id="13" name="to_corridor_4" type="portal" x="92" y="168" width="76" height="36">
-   <properties>
-    <property name="target_spawn" value="from_admin"/>
-    <property name="target_zone" value="corridor_4_admin"/>
+    <property name="target_spawn" value="from_admin_office"/>
+    <property name="target_zone" value="entrance_hall"/>
    </properties>
   </object>
  </objectgroup>

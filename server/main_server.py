@@ -29,6 +29,14 @@ def step_lobby(lobby: Lobby, dt: float, now: float):
                 if kind == p.START_GAME:
                     if conn.pid == lobby.host:
                         lobby.dispatch(logic.start_game(conn.pid))
+                elif kind == p.SET_READY:
+                    lobby.ready[conn.pid] = bool(msg["ready"])
+                    lobby.announce()
+                elif kind == p.SET_COLOR:
+                    idx = msg["color_idx"]
+                    if 0 <= idx < 6:
+                        lobby.colors[conn.pid] = idx
+                        lobby.announce()
                 elif kind == p.COOP_TASK_JOIN:
                     lobby.dispatch(lobby.coop.join(conn.pid, msg["task_id"], now))
                 elif kind == p.COOP_TASK_CANCEL:

@@ -44,6 +44,15 @@ CHARACTER_FICHES = [
 ]
 
 
+def _play_sfx(sounds, name, volume=1.0, cooldown_ms=0):
+    if sounds is None:
+        return
+    try:
+        sounds.play(name, volume=volume, cooldown_ms=cooldown_ms)
+    except TypeError:
+        sounds.play(name)
+
+
 def _load_fiche_surface(stem):
     """Charge la fiche depuis assets/sprites/fiche/ (.jpeg, .jpg, .png ou .webp)."""
     for ext in (".jpeg", ".jpg", ".png", ".webp"):
@@ -69,9 +78,10 @@ def _load_fiche_surface(stem):
 
 
 class CharactersViewer:
-    def __init__(self, screen_width, screen_height, button_rect=None):
+    def __init__(self, screen_width, screen_height, button_rect=None, sounds=None):
         self.is_open = False
         self.current_idx = 0
+        self.sounds = sounds
         self._loaded = False
         self._raw_images = {}
         self._scaled_cache = {}
@@ -154,22 +164,28 @@ class CharactersViewer:
                 and self.button_rect.collidepoint(event.pos)
             ):
                 self.is_open = True
+                _play_sfx(self.sounds, "ui_click", volume=0.6)
                 return True
             if event.type == pygame.KEYDOWN and event.key == pygame.K_F1:
                 self.is_open = True
+                _play_sfx(self.sounds, "ui_click", volume=0.6)
                 return True
             return False
 
         n = len(CHARACTER_FICHES)
         if event.type == pygame.KEYDOWN:
+            prev_idx = self.current_idx
             if event.key in (pygame.K_ESCAPE, pygame.K_F1):
                 self.is_open = False
+                _play_sfx(self.sounds, "ui_click", volume=0.55)
             elif event.key in (pygame.K_RIGHT, pygame.K_d):
                 self.current_idx = (self.current_idx + 1) % n
             elif event.key in (pygame.K_LEFT, pygame.K_a, pygame.K_q):
                 self.current_idx = (self.current_idx - 1) % n
             elif pygame.K_1 <= event.key <= pygame.K_7:
                 self.current_idx = event.key - pygame.K_1
+            if self.current_idx != prev_idx:
+                _play_sfx(self.sounds, "ui_click", volume=0.5)
             return True
 
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
@@ -177,8 +193,10 @@ class CharactersViewer:
                 screen_w, screen_h
             )
             pos = event.pos
+            prev_idx = self.current_idx
             if close_rect.collidepoint(pos) or not panel_rect.collidepoint(pos):
                 self.is_open = False
+                _play_sfx(self.sounds, "ui_click", volume=0.55)
             elif prev_rect.collidepoint(pos):
                 self.current_idx = (self.current_idx - 1) % n
             elif next_rect.collidepoint(pos):
@@ -188,6 +206,8 @@ class CharactersViewer:
                     if rect.collidepoint(pos):
                         self.current_idx = i
                         break
+            if self.current_idx != prev_idx:
+                _play_sfx(self.sounds, "ui_click", volume=0.5)
             return True
 
         return False

@@ -1,7 +1,7 @@
+import json
 import math
 import os
 import queue
-import random
 import time
 import pygame
 
@@ -17,34 +17,265 @@ from client.minigames import (
 from client.ui_voting import VotingUI
 from client.characters_viewer import CharactersViewer
 from client.campus_map_overlay import CampusMapOverlay
+from client.settings_ui import SettingsUI
 from server.logic_interface import apply_movement
 from server.physics import move_and_collide, player_rect_from_center
 from shared import protocol as p
 
 
 class SoundManager:
-    """Charge les bruitages depuis assets/audio/ sans jamais planter s'ils manquent."""
+    """Charge SFX et musiques depuis assets/audio/ avec reglages par categorie."""
 
-    def __init__(self, folder="assets/audio"):
+    SFX_NAMES = (
+        "step", "kill", "flash", "report", "sabotage", "sabotage_fixed", "alarm_tick",
+        "task_open", "task_close", "task_ok", "task_fail",
+        "mixer_slide", "printer_print", "projector_click", "wire_connect",
+        "ui_click", "lobby_join", "role_reveal", "portal", "phone_alert",
+        "chat_msg", "vote_cast", "eject", "win", "lose", "ghost", "map_toggle",
+    )
+
+    SFX_CATEGORY = {
+        "step": "steps",
+        "task_open": "minigames",
+        "task_close": "minigames",
+        "task_ok": "minigames",
+        "task_fail": "minigames",
+        "mixer_slide": "minigames",
+        "printer_print": "minigames",
+        "projector_click": "minigames",
+        "wire_connect": "minigames",
+        "ui_click": "ui",
+        "lobby_join": "ui",
+        "chat_msg": "ui",
+        "vote_cast": "ui",
+        "phone_alert": "ui",
+        "map_toggle": "ui",
+        "portal": "ui",
+        "kill": "actions",
+        "flash": "actions",
+        "report": "actions",
+        "sabotage": "actions",
+        "sabotage_fixed": "actions",
+        "alarm_tick": "actions",
+        "role_reveal": "actions",
+        "eject": "actions",
+        "win": "actions",
+        "lose": "actions",
+        "ghost": "actions",
+    }
+
+    DEFAULT_VOLUMES = {
+        "master": 1.0,
+        "music": 0.62,
+        "actions": 1.0,
+        "minigames": 1.0,
+        "ui": 1.0,
+        "steps": 0.80,
+    }
+
+    def __init__(self, folder=None):
+        if folder is None:
+            root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+            folder = os.path.join(root, "assets", "audio")
+        self.folder = folder
+        self.sfx_dir = os.path.join(folder, "sfx")
+        self.music_dir = os.path.join(folder, "music")
+        self.settings_path = os.path.join(folder, "settings.json")
+
         self.sounds = {}
+        self.last_played = {}
+        self.muted = False
+        self.music_enabled = True
+        self.volumes = dict(self.DEFAULT_VOLUMES)
+        self.cat_enabled = {"actions": True, "minigames": True, "ui": True, "steps": True}
+
+        self.enabled = False
+        self.current_music = None
+        self.music_ducked = False
+        self.load_settings()
+
         try:
-            pygame.mixer.init()
-            for name in ("step", "task_ok", "sabotage", "report", "flash", "kill"):
-                for ext in (".wav", ".ogg"):
-                    path = os.path.join(folder, name + ext)
-                    if os.path.exists(path):
-                        self.sounds[name] = pygame.mixer.Sound(path)
+            if not pygame.mixer.get_init():
+                pygame.mixer.init()
+            pygame.mixer.set_num_channels(16)
+            self.enabled = True
+            for name in self.SFX_NAMES:
+                for base in (self.sfx_dir, self.folder):
+                    loaded = False
+                    for ext in (".wav", ".ogg"):
+                        path = os.path.join(base, name + ext)
+                        if os.path.isfile(path):
+                            self.sounds[name] = pygame.mixer.Sound(path)
+                            loaded = True
+                            break
+                    if loaded:
                         break
+        except Exception:
+            self.enabled = False
+
+    def load_settings(self):
+        if not os.path.isfile(self.settings_path):
+            return
+        try:
+            with open(self.settings_path, "r", encoding="utf-8") as fh:
+                data = json.load(fh)
+            if isinstance(data.get("muted"), bool):
+                self.muted = data["muted"]
+            if isinstance(data.get("music_enabled"), bool):
+                self.music_enabled = data["music_enabled"]
+            vols = data.get("volumes", {})
+            if isinstance(vols, dict):
+                for key in self.DEFAULT_VOLUMES:
+                    if key in vols:
+                        self.volumes[key] = max(0.0, min(1.0, float(vols[key])))
+            cats = data.get("cat_enabled", {})
+            if isinstance(cats, dict):
+                for key in self.cat_enabled:
+                    if isinstance(cats.get(key), bool):
+                        self.cat_enabled[key] = cats[key]
         except Exception:
             pass
 
-    def play(self, name):
-        snd = self.sounds.get(name)
-        if snd:
+    def save_settings(self):
+        try:
+            os.makedirs(self.folder, exist_ok=True)
+            payload = {
+                "muted": self.muted,
+                "music_enabled": self.music_enabled,
+                "volumes": {k: round(v, 3) for k, v in self.volumes.items()},
+                "cat_enabled": self.cat_enabled,
+            }
+            with open(self.settings_path, "w", encoding="utf-8") as fh:
+                json.dump(payload, fh, indent=2)
+        except Exception:
+            pass
+
+    def get_category(self, name):
+        return self.SFX_CATEGORY.get(name, "actions")
+
+    def get_volume(self, key):
+        return self.volumes.get(key, 1.0)
+
+    def set_volume(self, key, value, save=True):
+        if key not in self.volumes:
+            return
+        self.volumes[key] = max(0.0, min(1.0, float(value)))
+        if key in ("master", "music") and self.enabled:
             try:
-                snd.play()
+                pygame.mixer.music.set_volume(self._effective_music_vol())
             except Exception:
                 pass
+        if save:
+            self.save_settings()
+
+    def is_channel_on(self, key):
+        if key == "master":
+            return not self.muted
+        if key == "music":
+            return self.music_enabled
+        return self.cat_enabled.get(key, True)
+
+    def toggle_channel(self, key):
+        if key == "master":
+            self.toggle_mute()
+            return not self.muted
+        if key == "music":
+            self.music_enabled = not self.music_enabled
+            if self.enabled:
+                try:
+                    pygame.mixer.music.set_volume(self._effective_music_vol())
+                except Exception:
+                    pass
+            self.save_settings()
+            return self.music_enabled
+        if key in self.cat_enabled:
+            self.cat_enabled[key] = not self.cat_enabled[key]
+            self.save_settings()
+            return self.cat_enabled[key]
+        return True
+
+    def reset_defaults(self):
+        self.volumes = dict(self.DEFAULT_VOLUMES)
+        self.muted = False
+        self.music_enabled = True
+        self.cat_enabled = {"actions": True, "minigames": True, "ui": True, "steps": True}
+        if self.enabled:
+            try:
+                pygame.mixer.music.set_volume(self._effective_music_vol())
+            except Exception:
+                pass
+        self.save_settings()
+
+    def play(self, name, volume=1.0, cooldown_ms=0):
+        if not self.enabled or self.muted:
+            return
+        cat = self.get_category(name)
+        if not self.cat_enabled.get(cat, True):
+            return
+        snd = self.sounds.get(name)
+        if snd is None:
+            return
+        final_vol = max(0.0, min(1.0, volume * self.volumes["master"] * self.volumes.get(cat, 1.0)))
+        if final_vol <= 0.001:
+            return
+        if cooldown_ms > 0:
+            now = pygame.time.get_ticks()
+            prev = self.last_played.get(name)
+            if prev is not None and now - prev < cooldown_ms:
+                return
+            self.last_played[name] = now
+        try:
+            ch = snd.play()
+            if ch is not None:
+                ch.set_volume(final_vol)
+        except Exception:
+            pass
+
+    def play_music(self, name, fade_ms=400):
+        if not self.enabled or name == self.current_music:
+            return
+        path = None
+        for ext in (".wav", ".ogg", ".mp3"):
+            cand = os.path.join(self.music_dir, name + ext)
+            if os.path.isfile(cand):
+                path = cand
+                break
+        if path is None:
+            return
+        try:
+            pygame.mixer.music.load(path)
+            pygame.mixer.music.set_volume(self._effective_music_vol())
+            pygame.mixer.music.play(-1, fade_ms=fade_ms)
+            self.current_music = name
+        except Exception:
+            pass
+
+    def _effective_music_vol(self):
+        if self.muted or not self.music_enabled:
+            return 0.0
+        duck = 0.35 if self.music_ducked else 1.0
+        return self.volumes["master"] * self.volumes["music"] * 0.45 * duck
+
+    def set_music_ducking(self, ducked):
+        self.music_ducked = bool(ducked)
+        if not self.enabled:
+            return
+        try:
+            pygame.mixer.music.set_volume(self._effective_music_vol())
+        except Exception:
+            pass
+
+    def toggle_mute(self):
+        self.muted = not self.muted
+        if self.enabled:
+            try:
+                pygame.mixer.music.set_volume(self._effective_music_vol())
+                if self.muted:
+                    pygame.mixer.stop()
+            except Exception:
+                pass
+        self.save_settings()
+        return self.muted
 
 
 class CampusFestClient:
@@ -87,11 +318,14 @@ class CampusFestClient:
 
         # Modules Hafdi Akram
         self.sounds = SoundManager()
+        self.sounds.play_music("menu")
         self.renderer = GameRenderer(self.width, self.height)
         self.raycaster = FOVRaycaster(self.width, self.height)
         self.raycaster.load_walls_from_rects(self.renderer.wall_rects)
-        self.voting_ui = VotingUI(self.width, self.height, self.outgoing_queue)
-        self.chars_viewer = CharactersViewer(self.width, self.height)
+        self.voting_ui = VotingUI(self.width, self.height, self.outgoing_queue, sounds=self.sounds)
+        self.chars_viewer = CharactersViewer(self.width, self.height, sounds=self.sounds)
+        self.settings_ui = SettingsUI(self.width, self.height, self.sounds)
+        self._return_to_settings = False
         self.map_overlay = CampusMapOverlay(
             self.width, self.height, self.renderer.world_map
         )
@@ -103,7 +337,7 @@ class CampusFestClient:
         self.ping_ms = 24
         self.active_minigame = None
 
-        # Champs Menu
+        # Champs Menu / Lobby
         self.input_pseudo = "Akram"
         self.input_ip = "127.0.0.1"
         self.input_port = "8765"
@@ -111,6 +345,7 @@ class CampusFestClient:
         self.selected_color_idx = 0
         self.menu_status = ""
         self.local_ready = False
+        self.lobby_host_id = None
 
         # Timers effets / test offline
         self.role_reveal_timer = 0.0
@@ -153,15 +388,35 @@ class CampusFestClient:
             "phone_alert": None,
         }
 
+    def _close_overlays(self):
+        self.chars_viewer.is_open = False
+        self.settings_ui.is_open = False
+        self.settings_ui.dragging_key = None
+        self._return_to_settings = False
+        self.map_overlay.is_open = False
+
     def _start_meeting_local(self, caller, reason):
         self.app_state = "MEETING"
         self.active_minigame = None
-        self.chars_viewer.is_open = False
+        self._close_overlays()
         self.meeting_timer = 30.0
         self.bot_vote_timer = None
         self.pending_expulsion = None
         self.voting_ui.start_meeting(caller, reason)
         self.sounds.play("report")
+        self.sounds.set_music_ducking(True)
+
+    def _play_game_over_sound(self, winner):
+        local_role = self.game_state["players"].get(self.local_player_id, {}).get("role", "")
+        w = str(winner).lower()
+        if "saboteur" in w:
+            won = local_role in ("Saboteur", "Colporteur de Rumeurs")
+        elif "inspecteur" in w:
+            won = local_role == "Inspecteur du Doyen"
+        else:
+            won = local_role not in ("Saboteur", "Colporteur de Rumeurs", "Inspecteur du Doyen")
+        self.sounds.set_music_ducking(True)
+        self.sounds.play("win" if won else "lose", volume=0.8)
 
     _COLOR_RGB = {
         "red": (235, 80, 80),
@@ -192,6 +447,8 @@ class CampusFestClient:
 
         self._disconnect_network()
         self.offline_test = False
+        self.local_ready = False
+        self.lobby_host_id = None
         self.menu_status = f"Connexion à ws://{host}:{port}..."
         self.game_state["players"] = {}
         self.network = ClientNetwork(
@@ -211,31 +468,54 @@ class CampusFestClient:
             self.menu_status = msg.get("reason", "Erreur réseau")
             self._disconnect_network()
             self.offline_test = True
+            self.lobby_host_id = None
+            self.sounds.set_music_ducking(False)
+            self.sounds.play_music("menu")
             self.app_state = "MENU"
         elif mtype == "DISCONNECTED":
             if self.network is not None and not self.offline_test:
                 self.menu_status = "Déconnecté du serveur."
         elif mtype == p.WELCOME:
             self.local_player_id = msg["player_id"]
+            self.sounds.play("lobby_join", volume=0.6)
         elif mtype == p.LOBBY_UPDATE:
+            prev_count = len(self.game_state.get("players", {}))
+            self.lobby_host_id = msg.get("host")
             players_dict = {}
             for pl in msg.get("players", []):
                 pid = pl["id"]
+                c_idx = pl.get("color_idx", (pid - 1) % len(self.PALETTE)) % len(self.PALETTE)
+                is_ready = bool(pl.get("ready", False))
                 players_dict[pid] = {
                     "id": pid,
                     "name": pl.get("name", f"Joueur {pid}"),
-                    "color": self.PALETTE[(pid - 1) % len(self.PALETTE)],
-                    "ready": True,
+                    "color": self.PALETTE[c_idx],
+                    "ready": is_ready,
+                    "is_host": pid == self.lobby_host_id,
                     "x": 0.0,
                     "y": 0.0,
                     "is_ghost": False,
                 }
+                if pid == self.local_player_id:
+                    self.local_ready = is_ready
+                    self.selected_color_idx = c_idx
             self.game_state["players"] = players_dict
+            if self.app_state == "LOBBY" and len(players_dict) > prev_count:
+                self.sounds.play("lobby_join", volume=0.6, cooldown_ms=300)
         elif mtype == p.GAME_STARTED:
-            self.chars_viewer.is_open = False
+            self._close_overlays()
             self.role_reveal_timer = 2.0
             self.app_state = "ROLE_REVEAL"
+            self.sounds.play("role_reveal", volume=0.8)
         elif mtype == p.STATE_UPDATE:
+            prev_zone = self.game_state.get("zone_id")
+            prev_bodies = len(self.game_state.get("bodies", []))
+            prev_sab = self.game_state.get("sabotage_timer") is not None
+            prev_progress = self.game_state.get("progress", 0.0)
+            prev_local_ghost = bool(
+                self.game_state.get("players", {}).get(self.local_player_id, {}).get("is_ghost", False)
+            )
+
             viewer_zone = msg.get("zone_id")
             if viewer_zone:
                 if viewer_zone != self.renderer.zone_id and self.renderer.world_map is not None:
@@ -243,27 +523,28 @@ class CampusFestClient:
                     self.raycaster.load_walls_from_rects(self.renderer.wall_rects)
                 self.game_state["zone_id"] = viewer_zone
 
-            raw_players = msg.get("players", [])
-            if isinstance(raw_players, list):
-                players_dict = {}
-                for pl in raw_players:
-                    if viewer_zone and pl.get("zone_id") and pl["zone_id"] != viewer_zone:
-                        continue
-                    pid = pl["id"]
-                    raw_col = pl.get("color", "blue")
-                    col = (
-                        self._COLOR_RGB.get(raw_col, self.PALETTE[(pid - 1) % len(self.PALETTE)])
-                        if isinstance(raw_col, str)
-                        else tuple(raw_col)
-                    )
-                    players_dict[pid] = {
-                        **pl,
-                        "color": col,
-                        "role": pl.get("role") or "",
-                    }
-                self.game_state["players"] = players_dict
-            else:
-                self.game_state["players"] = raw_players
+            if self.app_state not in ("MENU", "LOBBY"):
+                raw_players = msg.get("players", [])
+                if isinstance(raw_players, list):
+                    players_dict = {}
+                    for pl in raw_players:
+                        if viewer_zone and pl.get("zone_id") and pl["zone_id"] != viewer_zone:
+                            continue
+                        pid = pl["id"]
+                        raw_col = pl.get("color", "blue")
+                        col = (
+                            self._COLOR_RGB.get(raw_col, self.PALETTE[(pid - 1) % len(self.PALETTE)])
+                            if isinstance(raw_col, str)
+                            else tuple(raw_col)
+                        )
+                        players_dict[pid] = {
+                            **pl,
+                            "color": col,
+                            "role": pl.get("role") or "",
+                        }
+                    self.game_state["players"] = players_dict
+                else:
+                    self.game_state["players"] = raw_players
 
             if "bodies" in msg:
                 self.game_state["bodies"] = msg["bodies"]
@@ -286,21 +567,44 @@ class CampusFestClient:
                 self.ping_ms = self.network.ping_ms
             elif "ping_ms" in msg:
                 self.ping_ms = msg["ping_ms"]
+
+            if self.app_state == "PLAYING":
+                if viewer_zone and prev_zone and viewer_zone != prev_zone:
+                    self.sounds.play("portal", volume=0.7, cooldown_ms=250)
+                if len(self.game_state.get("bodies", [])) > prev_bodies:
+                    self.sounds.play("kill")
+                new_local_ghost = bool(
+                    self.game_state.get("players", {}).get(self.local_player_id, {}).get("is_ghost", False)
+                )
+                if not prev_local_ghost and new_local_ghost:
+                    self.sounds.play("ghost", volume=0.7)
+                has_sab = self.game_state.get("sabotage_timer") is not None
+                if not prev_sab and has_sab:
+                    self.sounds.play("sabotage")
+                elif prev_sab and not has_sab:
+                    self.sounds.play("sabotage_fixed")
+                if self.game_state.get("progress", 0.0) > prev_progress + 0.001:
+                    self.sounds.play("task_ok", cooldown_ms=500)
         elif mtype == p.MEETING_STARTED:
             self._start_meeting_local(msg.get("caller", "?"), msg.get("reason", "Urgence"))
         elif mtype == p.CHAT_MSG:
             self.voting_ui.add_chat_message(str(msg.get("sender", "?")), msg.get("text", ""))
+            self.sounds.play("chat_msg", volume=0.55, cooldown_ms=150)
         elif mtype == "PLAYER_VOTED":
             self.voting_ui.mark_voted(msg.get("player_id"))
         elif mtype == p.VOTE_RESULT:
             ejected = msg.get("ejected")
             title = f"Joueur {ejected} expulsé !" if ejected is not None else "Personne n'est expulsé"
             self.voting_ui.trigger_expulsion(title, msg.get("subtitle", ""))
+            if ejected is not None:
+                self.sounds.play("eject", volume=0.75)
+            self.sounds.set_music_ducking(False)
             self.app_state = "PLAYING"
         elif mtype == p.GAME_OVER:
-            self.chars_viewer.is_open = False
+            self._close_overlays()
             self.winner_info = (str(msg.get("winner", "?")), msg.get("reason", "Fin de partie"))
             self.app_state = "GAME_OVER"
+            self._play_game_over_sound(self.winner_info[0])
 
     def process_network_events(self):
         if self.network is not None:
@@ -327,9 +631,10 @@ class CampusFestClient:
             if self.game_state.get("sabotage_timer"):
                 self.game_state["sabotage_timer"] = max(0.0, self.game_state["sabotage_timer"] - dt)
                 if self.game_state["sabotage_timer"] <= 0:
-                    self.chars_viewer.is_open = False
+                    self._close_overlays()
                     self.winner_info = ("Saboteurs", "Le sabotage critique n'a pas été réparé à temps !")
                     self.app_state = "GAME_OVER"
+                    self._play_game_over_sound("Saboteurs")
 
         elif self.app_state == "MEETING":
             if not self.voting_ui.expulsion_active:
@@ -346,9 +651,11 @@ class CampusFestClient:
             finished = self.voting_ui.update(dt)
             if finished:
                 if self.pending_expulsion == "GAME_OVER":
-                    self.chars_viewer.is_open = False
+                    self._close_overlays()
                     self.app_state = "GAME_OVER"
+                    self._play_game_over_sound(self.winner_info[0])
                 else:
+                    self.sounds.set_music_ducking(False)
                     self.app_state = "PLAYING"
                 self.pending_expulsion = None
 
@@ -370,17 +677,18 @@ class CampusFestClient:
                 self.game_state["progress"] = min(1.0, self.game_state.get("progress", 0.0) + 0.25)
                 self.game_state["phone_alert"] = "Tâche validée ! (+25%)"
                 self.phone_alert_timer = 3.0
-                self.sounds.play("task_ok")
+                self.sounds.play("task_ok", cooldown_ms=500)
                 if self.game_state["progress"] >= 1.0:
-                    self.chars_viewer.is_open = False
+                    self._close_overlays()
                     self.winner_info = ("Organisateurs", "La scène est prête ! Toutes les tâches sont terminées.")
                     self.app_state = "GAME_OVER"
+                    self._play_game_over_sound("Organisateurs")
 
     def _resolve_offline_vote(self):
         target = getattr(self, "last_voted_target", "SKIP")
         self.last_voted_target = "SKIP"
-        for pid, p in self.game_state["players"].items():
-            if not p.get("is_ghost", False):
+        for pid, p_data in self.game_state["players"].items():
+            if not p_data.get("is_ghost", False):
                 self.voting_ui.mark_voted(pid)
 
         if target == "SKIP" or target not in self.game_state["players"]:
@@ -391,6 +699,7 @@ class CampusFestClient:
             victim["is_ghost"] = True
             role = victim.get("role", "?")
             self.voting_ui.trigger_expulsion(f"{victim['name']} a été expulsé !", f"Rôle révélé : {role}", (255, 110, 100))
+            self.sounds.play("eject", volume=0.75)
             if role == "Saboteur":
                 self.winner_info = ("Organisateurs", f"{victim['name']} (Saboteur) a été démasqué !")
                 self.pending_expulsion = "GAME_OVER"
@@ -400,20 +709,20 @@ class CampusFestClient:
             else:
                 self.pending_expulsion = "PLAYING"
 
-    def _move_with_collision(self, p, dx, dy, speed, dt):
+    def _move_with_collision(self, p_data, dx, dy, speed, dt):
         length = math.hypot(dx, dy)
         if length > 0:
             dx, dy = dx / length, dy / length
         step_x = dx * speed * dt
         step_y = dy * speed * dt
-        is_ghost = p.get("is_ghost", False)
+        is_ghost = p_data.get("is_ghost", False)
 
         if self.renderer.zone is not None and self.renderer.world_map is not None:
-            p["x"], p["y"] = move_and_collide(
-                p["x"], p["y"], step_x, step_y, self.renderer.zone, is_ghost=is_ghost
+            p_data["x"], p_data["y"] = move_and_collide(
+                p_data["x"], p_data["y"], step_x, step_y, self.renderer.zone, is_ghost=is_ghost
             )
             if self.portal_cooldown <= 0.0:
-                prect = player_rect_from_center(p["x"], p["y"])
+                prect = player_rect_from_center(p_data["x"], p_data["y"])
                 transition = self.renderer.world_map.check_portal_transition(
                     self.renderer.zone_id, prect
                 )
@@ -422,21 +731,22 @@ class CampusFestClient:
                     self.renderer.set_zone(target_zone)
                     self.raycaster.load_walls_from_rects(self.renderer.wall_rects)
                     self.game_state["zone_id"] = target_zone
-                    p["x"], p["y"] = spawn_x, spawn_y
+                    p_data["x"], p_data["y"] = spawn_x, spawn_y
                     self.portal_cooldown = 0.35
+                    self.sounds.play("portal", volume=0.7, cooldown_ms=250)
             return
 
         # Axe X (fallback)
-        nx = p["x"] + step_x
-        rect_x = pygame.Rect(nx - 14, p["y"] - 14, 28, 28)
+        nx = p_data["x"] + step_x
+        rect_x = pygame.Rect(nx - 14, p_data["y"] - 14, 28, 28)
         if is_ghost or not any(rect_x.colliderect(w) for w in self.renderer.wall_rects):
-            p["x"] = max(20, min(self.renderer.map_width - 20, nx))
+            p_data["x"] = max(20, min(self.renderer.map_width - 20, nx))
 
         # Axe Y (fallback)
-        ny = p["y"] + step_y
-        rect_y = pygame.Rect(p["x"] - 14, ny - 14, 28, 28)
+        ny = p_data["y"] + step_y
+        rect_y = pygame.Rect(p_data["x"] - 14, ny - 14, 28, 28)
         if is_ghost or not any(rect_y.colliderect(w) for w in self.renderer.wall_rects):
-            p["y"] = max(20, min(self.renderer.map_height - 20, ny))
+            p_data["y"] = max(20, min(self.renderer.map_height - 20, ny))
 
     def handle_movement(self, dt):
         keys = pygame.key.get_pressed()
@@ -445,6 +755,10 @@ class CampusFestClient:
 
         if self.network is not None and not self.offline_test:
             self.network.move(dt, dx, dy)
+            if dx != 0 or dy != 0:
+                p_local = self.game_state["players"].get(self.local_player_id)
+                if p_local and not p_local.get("is_ghost", False):
+                    self.sounds.play("step", volume=0.35, cooldown_ms=260)
             return
 
         if dx != 0 or dy != 0:
@@ -453,6 +767,8 @@ class CampusFestClient:
             p_local = self.game_state["players"].get(self.local_player_id)
             if p_local:
                 self._move_with_collision(p_local, dx, dy, 210.0, dt)
+                if not p_local.get("is_ghost", False):
+                    self.sounds.play("step", volume=0.35, cooldown_ms=260)
 
     # ---------- ÉCRANS MENU / LOBBY / ROLE / GAME OVER ----------
     def _draw_menu(self):
@@ -504,13 +820,16 @@ class CampusFestClient:
 
         self.screen.blit(self.sub_font.render("Joueurs connectés :", True, (220, 230, 245)), (left.x + 22, left.y + 18))
         y = left.y + 62
-        for pid, p in self.game_state["players"].items():
+        for pid, p_data in self.game_state["players"].items():
             row = pygame.Rect(left.x + 20, y, left.width - 40, 48)
             pygame.draw.rect(self.screen, (44, 52, 72), row, border_radius=8)
-            pygame.draw.circle(self.screen, tuple(p["color"]), (row.x + 26, row.centery), 13)
-            self.screen.blit(self.bold_font.render(p["name"], True, (255, 255, 255)), (row.x + 52, row.y + 14))
-            badge_col = (70, 220, 120) if p.get("ready", True) else (200, 150, 70)
-            self.screen.blit(self.font.render("PRÊT" if p.get("ready", True) else "EN ATTENTE", True, badge_col), (row.right - 108, row.y + 14))
+            pygame.draw.circle(self.screen, tuple(p_data["color"]), (row.x + 26, row.centery), 13)
+            display_name = p_data["name"] + (" (HOST)" if p_data.get("is_host") else "")
+            self.screen.blit(self.bold_font.render(display_name, True, (255, 255, 255)), (row.x + 52, row.y + 14))
+            is_rdy = p_data.get("ready", False)
+            badge_col = (70, 220, 120) if is_rdy else (200, 150, 70)
+            badge_surf = self.font.render("PRÊT" if is_rdy else "EN ATTENTE", True, badge_col)
+            self.screen.blit(badge_surf, (row.right - badge_surf.get_width() - 16, row.y + 14))
             y += 58
 
         self.screen.blit(self.sub_font.render("Choisis ta couleur :", True, (220, 230, 245)), (right.x + 22, right.y + 18))
@@ -559,9 +878,9 @@ class CampusFestClient:
         panel = pygame.Rect(162, 146, 700, 366)
         pygame.draw.rect(self.screen, (32, 38, 54), panel, border_radius=12)
         y = panel.y + 24
-        for p in self.game_state["players"].values():
-            pygame.draw.circle(self.screen, tuple(p["color"]), (panel.x + 42, y + 16), 12)
-            txt = f"{p['name']}   —   {p.get('role', '?')}   ({'Éliminé' if p.get('is_ghost') else 'Vivant'})"
+        for p_data in self.game_state["players"].values():
+            pygame.draw.circle(self.screen, tuple(p_data["color"]), (panel.x + 42, y + 16), 12)
+            txt = f"{p_data['name']}   —   {p_data.get('role', '?')}   ({'Éliminé' if p_data.get('is_ghost') else 'Vivant'})"
             self.screen.blit(self.bold_font.render(txt, True, (240, 244, 250)), (panel.x + 70, y + 6))
             y += 54
 
@@ -598,22 +917,75 @@ class CampusFestClient:
                     self.coop_timer = None
                     self.game_state["phone_alert"] = "Coop expirée (15s)"
                     self.phone_alert_timer = 2.5
+                    self.sounds.play("phone_alert", volume=0.7)
+
+            sab_t = self.game_state.get("sabotage_timer")
+            if self.app_state == "PLAYING" and sab_t is not None and 0.0 < sab_t <= 10.0:
+                self.sounds.play("alarm_tick", volume=0.65, cooldown_ms=1000)
 
             if self.app_state == "ROLE_REVEAL":
                 self.role_reveal_timer -= dt
                 if self.role_reveal_timer <= 0:
                     self.app_state = "PLAYING"
+                    self.sounds.play_music("game")
+
+            settings_btn_visible = self.app_state in ("MENU", "LOBBY", "GAME_OVER") or (
+                self.app_state == "PLAYING" and not self.active_minigame and not self.map_overlay.is_open
+            )
 
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
                     running = False
                     continue
 
-                if self.app_state in ("MENU", "LOBBY", "PLAYING") and (
-                    self.chars_viewer.is_open or not self.active_minigame
+                if event.type == pygame.KEYDOWN and event.key == pygame.K_F9:
+                    muted = self.sounds.toggle_mute()
+                    self.game_state["phone_alert"] = "Son coupé" if muted else "Son activé"
+                    self.phone_alert_timer = 1.8
+                    continue
+
+                if event.type == pygame.KEYDOWN and event.key == pygame.K_F10:
+                    if self.chars_viewer.is_open:
+                        self.chars_viewer.is_open = False
+                        self._return_to_settings = False
+                        self.settings_ui.is_open = True
+                    else:
+                        self.settings_ui.is_open = not self.settings_ui.is_open
+                        self.settings_ui.dragging_key = None
+                        if self.settings_ui.is_open:
+                            self.map_overlay.is_open = False
+                    self.sounds.play("ui_click", volume=0.55)
+                    continue
+
+                # Galerie Personnages ouverte
+                if self.chars_viewer.is_open:
+                    self.chars_viewer.handle_event(event)
+                    if not self.chars_viewer.is_open and self._return_to_settings:
+                        self._return_to_settings = False
+                        self.settings_ui.is_open = True
+                    continue
+
+                # Icone ou panneau Parametres
+                s_res = self.settings_ui.handle_event(event, allow_button_click=settings_btn_visible)
+                if s_res == "OPEN_CHARACTERS":
+                    self.settings_ui.is_open = False
+                    self.settings_ui.dragging_key = None
+                    self._return_to_settings = True
+                    self.chars_viewer.is_open = True
+                    continue
+                if s_res:
+                    continue
+
+                # Raccourci rapide [F1] vers les fiches personnages
+                if (
+                    event.type == pygame.KEYDOWN
+                    and event.key == pygame.K_F1
+                    and settings_btn_visible
                 ):
-                    if self.chars_viewer.handle_event(event):
-                        continue
+                    self._return_to_settings = False
+                    self.chars_viewer.is_open = True
+                    self.sounds.play("ui_click", volume=0.6)
+                    continue
 
                 if self.app_state == "MENU":
                     if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
@@ -621,11 +993,14 @@ class CampusFestClient:
                             if rect.collidepoint(event.pos):
                                 self.active_field = key
                         if hasattr(self, "btn_offline") and self.btn_offline.collidepoint(event.pos):
+                            self.sounds.play("ui_click", volume=0.65)
                             self.offline_test = True
+                            self.lobby_host_id = None
                             self.menu_status = ""
                             self._init_demo_players()
                             self.app_state = "LOBBY"
                         elif hasattr(self, "btn_connect") and self.btn_connect.collidepoint(event.pos):
+                            self.sounds.play("ui_click", volume=0.65)
                             if self.external_network:
                                 self.offline_test = False
                                 self.outgoing_queue.put({"type": "JOIN", "name": self.input_pseudo, "ip": self.input_ip, "port": self.input_port})
@@ -646,32 +1021,48 @@ class CampusFestClient:
                                 self.selected_color_idx = idx
                                 if self.local_player_id in self.game_state["players"]:
                                     self.game_state["players"][self.local_player_id]["color"] = self.PALETTE[idx]
+                                if self.network is not None and not self.offline_test:
+                                    self.network.send(p.make(p.SET_COLOR, color_idx=idx))
+                                self.sounds.play("ui_click", volume=0.6)
                         if hasattr(self, "btn_ready") and self.btn_ready.collidepoint(event.pos):
                             self.local_ready = not self.local_ready
                             if self.local_player_id in self.game_state["players"]:
                                 self.game_state["players"][self.local_player_id]["ready"] = self.local_ready
+                            if self.network is not None and not self.offline_test:
+                                self.network.send(p.make(p.SET_READY, ready=self.local_ready))
+                            self.sounds.play("ui_click", volume=0.7)
                         elif hasattr(self, "btn_launch") and self.btn_launch.collidepoint(event.pos):
+                            self.sounds.play("ui_click")
                             if self.network is not None and not self.offline_test:
                                 self.network.send(p.make(p.START_GAME))
                             else:
-                                self.chars_viewer.is_open = False
+                                self._close_overlays()
                                 self.role_reveal_timer = 3.0
                                 self.app_state = "ROLE_REVEAL"
+                                self.sounds.play("role_reveal", volume=0.8)
                         elif hasattr(self, "btn_back") and self.btn_back.collidepoint(event.pos):
+                            self.sounds.play("ui_click")
                             self._disconnect_network()
+                            self.lobby_host_id = None
+                            self.sounds.set_music_ducking(False)
+                            self.sounds.play_music("menu")
                             self.app_state = "MENU"
 
                 elif self.app_state == "ROLE_REVEAL":
                     if event.type in (pygame.MOUSEBUTTONDOWN, pygame.KEYDOWN):
+                        self.sounds.play("ui_click", volume=0.6)
                         self.app_state = "PLAYING"
+                        self.sounds.play_music("game")
 
                 elif self.app_state == "PLAYING":
                     if self.active_minigame:
                         self.active_minigame.handle_event(event)
                         if self.active_minigame.completed:
                             self.outgoing_queue.put({"type": "COMPLETE_TASK", "task_id": self.active_minigame.task_id})
+                            self.sounds.play("task_ok", cooldown_ms=500)
                             self.active_minigame = None
                         elif self.active_minigame.cancelled:
+                            self.sounds.play("task_close", volume=0.7)
                             self.active_minigame = None
                     else:
                         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
@@ -699,12 +1090,15 @@ class CampusFestClient:
                                                 local_p["x"], local_p["y"] = sp.x, sp.y
                                             else:
                                                 local_p["x"], local_p["y"] = target_z.width * 0.5, target_z.height * 0.5
+                                    self.sounds.play("portal", volume=0.7, cooldown_ms=250)
                                     self.map_overlay.is_open = False
                             elif self.coop_cancel_rect and self.coop_cancel_rect.collidepoint(event.pos):
                                 self.coop_timer = None
+                                self.sounds.play("ui_click", volume=0.7)
                         elif event.type == pygame.KEYDOWN:
                             if event.key == pygame.K_TAB:
                                 self.map_overlay.is_open = not self.map_overlay.is_open
+                                self.sounds.play("map_toggle", volume=0.6)
                             elif self.network is not None and not self.offline_test and event.key in (pygame.K_k, pygame.K_SPACE):
                                 self.network.send(p.make(p.KILL_ATTEMPT))
                             elif self.network is not None and not self.offline_test and event.key == pygame.K_r:
@@ -715,13 +1109,17 @@ class CampusFestClient:
                                 else:
                                     self.network.send(p.make(p.EMERGENCY_MEETING))
                             elif event.key == pygame.K_1:
-                                self.active_minigame = AudioMixerMinigame()
+                                self.active_minigame = AudioMixerMinigame(sounds=self.sounds)
+                                self.sounds.play("task_open", volume=0.8)
                             elif event.key == pygame.K_2:
-                                self.active_minigame = TicketPrinterMinigame()
+                                self.active_minigame = TicketPrinterMinigame(sounds=self.sounds)
+                                self.sounds.play("task_open", volume=0.8)
                             elif event.key == pygame.K_3:
-                                self.active_minigame = ProjectorMinigame()
+                                self.active_minigame = ProjectorMinigame(sounds=self.sounds)
+                                self.sounds.play("task_open", volume=0.8)
                             elif event.key == pygame.K_4:
-                                self.active_minigame = WiringMinigame()
+                                self.active_minigame = WiringMinigame(sounds=self.sounds)
+                                self.sounds.play("task_open", volume=0.8)
                             elif event.key == pygame.K_f and self.flash_cooldown <= 0:
                                 local_p = self.game_state["players"][self.local_player_id]
                                 mx, my = pygame.mouse.get_pos()
@@ -734,6 +1132,7 @@ class CampusFestClient:
                                 if self.game_state.get("sabotage_timer"):
                                     self.game_state["sabotage_timer"] = None
                                     self.game_state["blackout"] = False
+                                    self.sounds.play("sabotage_fixed")
                                 else:
                                     self.game_state["sabotage_timer"] = 45.0
                                     self.game_state["blackout"] = True
@@ -741,30 +1140,45 @@ class CampusFestClient:
                                     self.phone_alert_timer = 4.0
                                     self.sounds.play("sabotage")
                             elif event.key == pygame.K_c and self.offline_test:
-                                self.coop_timer = None if self.coop_timer else 15.0
+                                if self.coop_timer:
+                                    self.coop_timer = None
+                                    self.sounds.play("ui_click", volume=0.6)
+                                else:
+                                    self.coop_timer = 15.0
+                                    self.sounds.play("phone_alert", volume=0.7)
                             elif event.key == pygame.K_g and self.offline_test:
                                 lp = self.game_state["players"][self.local_player_id]
                                 lp["is_ghost"] = not lp["is_ghost"]
+                                self.sounds.play("ghost", volume=0.6)
                             elif event.key == pygame.K_m and self.offline_test:
                                 caller = self.game_state["players"][self.local_player_id]["name"]
                                 self._start_meeting_local(caller, "Urgence / Signalement")
                             elif event.key == pygame.K_v and self.offline_test:
-                                self.chars_viewer.is_open = False
+                                self._close_overlays()
                                 self.winner_info = ("Organisateurs", "Démonstration de l'écran de fin de partie.")
                                 self.app_state = "GAME_OVER"
+                                self._play_game_over_sound(self.winner_info[0])
 
                 elif self.app_state == "MEETING":
                     local_p = self.game_state["players"].get(self.local_player_id, {})
                     self.voting_ui.handle_event(event, local_p.get("is_ghost", False))
                     if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+                        self.sounds.play("ui_click", volume=0.6)
+                        self.sounds.set_music_ducking(False)
                         self.app_state = "PLAYING"
 
                 elif self.app_state == "GAME_OVER":
                     if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                         if hasattr(self, "btn_replay") and self.btn_replay.collidepoint(event.pos):
+                            self.sounds.play("ui_click")
+                            self.sounds.set_music_ducking(False)
+                            self.sounds.play_music("menu")
                             self._init_demo_players()
                             self.app_state = "LOBBY"
                         elif hasattr(self, "btn_menu") and self.btn_menu.collidepoint(event.pos):
+                            self.sounds.play("ui_click")
+                            self.sounds.set_music_ducking(False)
+                            self.sounds.play_music("menu")
                             self.app_state = "MENU"
 
             # ---------- RENDU ----------
@@ -775,7 +1189,12 @@ class CampusFestClient:
             elif self.app_state == "ROLE_REVEAL":
                 self._draw_role_reveal()
             elif self.app_state == "PLAYING":
-                if not self.active_minigame and not self.chars_viewer.is_open and not self.map_overlay.is_open:
+                if (
+                    not self.active_minigame
+                    and not self.chars_viewer.is_open
+                    and not self.map_overlay.is_open
+                    and not self.settings_ui.is_open
+                ):
                     self.handle_movement(dt)
                 elif self.active_minigame:
                     self.active_minigame.update(dt)
@@ -828,11 +1247,11 @@ class CampusFestClient:
             elif self.app_state == "GAME_OVER":
                 self._draw_game_over()
 
-            if self.app_state in ("MENU", "LOBBY") or (
-                self.app_state == "PLAYING" and not self.active_minigame
-            ):
-                self.chars_viewer.draw_button(self.screen)
-                self.chars_viewer.draw_overlay(self.screen)
+            if settings_btn_visible:
+                self.settings_ui.draw_button(self.screen)
+
+            self.settings_ui.draw_overlay(self.screen)
+            self.chars_viewer.draw_overlay(self.screen)
 
             pygame.display.flip()
 

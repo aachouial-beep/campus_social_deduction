@@ -1,6 +1,15 @@
 import pygame
 
 
+def _play_sfx(sounds, name, volume=1.0, cooldown_ms=0):
+    if sounds is None:
+        return
+    try:
+        sounds.play(name, volume=volume, cooldown_ms=cooldown_ms)
+    except TypeError:
+        sounds.play(name)
+
+
 class VotingUI:
     QUICK_PHRASES = [
         "Corps trouvé près de la scène !",
@@ -9,10 +18,11 @@ class VotingUI:
         "Je passe mon vote (Skip).",
     ]
 
-    def __init__(self, screen_width, screen_height, outgoing_queue):
+    def __init__(self, screen_width, screen_height, outgoing_queue, sounds=None):
         self.width = screen_width
         self.height = screen_height
         self.outgoing_queue = outgoing_queue
+        self.sounds = sounds
         self.font = pygame.font.SysFont("arial", 16)
         self.bold_font = pygame.font.SysFont("arial", 16, bold=True)
         self.small_font = pygame.font.SysFont("arial", 14)
@@ -56,6 +66,7 @@ class VotingUI:
         self.expulsion_title = title
         self.expulsion_sub = subtitle
         self.expulsion_color = color
+        _play_sfx(self.sounds, "eject", volume=0.8)
 
     def update(self, dt):
         if self.expulsion_active:
@@ -88,6 +99,7 @@ class VotingUI:
         if event.type == pygame.KEYDOWN:
             if event.key == pygame.K_RETURN and self.input_text.strip():
                 self.outgoing_queue.put({"type": "CHAT_MSG", "text": self.input_text.strip()})
+                _play_sfx(self.sounds, "ui_click", volume=0.45)
                 self.input_text = ""
             elif event.key == pygame.K_BACKSPACE:
                 self.input_text = self.input_text[:-1]
@@ -101,15 +113,18 @@ class VotingUI:
                     if rect.collidepoint(pos):
                         self.outgoing_queue.put({"type": "CAST_VOTE", "target_id": pid})
                         self.has_voted = True
+                        _play_sfx(self.sounds, "vote_cast", volume=0.75)
                         return
                 if self.skip_rect.collidepoint(pos):
                     self.outgoing_queue.put({"type": "CAST_VOTE", "target_id": "SKIP"})
                     self.has_voted = True
+                    _play_sfx(self.sounds, "vote_cast", volume=0.65)
                     return
 
             for idx, rect in enumerate(self.phrase_rects):
                 if rect.collidepoint(pos):
                     self.outgoing_queue.put({"type": "CHAT_MSG", "text": self.QUICK_PHRASES[idx]})
+                    _play_sfx(self.sounds, "ui_click", volume=0.55)
                     return
 
     def draw(self, screen, players, local_is_ghost, timer_sec=30):

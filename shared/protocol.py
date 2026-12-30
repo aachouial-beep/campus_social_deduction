@@ -19,6 +19,8 @@ MAX_MESSAGE_SIZE = 64 * 1024  # octets (client -> serveur et serveur -> client)
 # Client -> Serveur
 HELLO = "HELLO"
 START_GAME = "START_GAME"
+SET_READY = "SET_READY"
+SET_COLOR = "SET_COLOR"
 MOVE = "MOVE"
 KILL_ATTEMPT = "KILL_ATTEMPT"
 REPORT_BODY = "REPORT_BODY"
@@ -53,6 +55,8 @@ _OPT_STR = (str, type(None))
 CLIENT_SCHEMAS = {
     HELLO: {"name": str, "version": int, "lobby": str},
     START_GAME: {},
+    SET_READY: {"ready": bool},
+    SET_COLOR: {"color_idx": int},
     MOVE: {"seq": int, "timestamp": _NUM, "dx": _NUM, "dy": _NUM},
     KILL_ATTEMPT: {},
     REPORT_BODY: {},
@@ -117,8 +121,8 @@ def validate_client_message(msg: dict) -> dict:
         if field not in msg:
             raise ProtocolError(f"{msg['type']} : champ manquant '{field}'")
         value = msg[field]
-        # bool est une sous-classe de int : on le refuse explicitement
-        if isinstance(value, bool) or not isinstance(value, expected):
+        # bool est une sous-classe de int : on le refuse sauf si le schéma attend bool
+        if (isinstance(value, bool) and expected is not bool) or not isinstance(value, expected):
             raise ProtocolError(f"{msg['type']} : type invalide pour '{field}'")
         if isinstance(value, float) and not math.isfinite(value):
             raise ProtocolError(f"{msg['type']} : '{field}' non fini")

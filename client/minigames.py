@@ -3,6 +3,15 @@ import random
 import pygame
 
 
+def _play_sfx(sounds, name, volume=1.0, cooldown_ms=0):
+    if sounds is None:
+        return
+    try:
+        sounds.play(name, volume=volume, cooldown_ms=cooldown_ms)
+    except TypeError:
+        sounds.play(name)
+
+
 def _draw_panel(screen, panel, title, border_color, font, close_rect):
     overlay = pygame.Surface(screen.get_size(), pygame.SRCALPHA)
     overlay.fill((0, 0, 0, 150))
@@ -31,8 +40,9 @@ def _check_close(event, close_rect):
 class AudioMixerMinigame:
     """Mini-jeu 1 : Aligner 3 curseurs sur les fréquences vertes."""
 
-    def __init__(self, task_id="task_audio_1"):
+    def __init__(self, task_id="task_audio_1", sounds=None):
         self.task_id = task_id
+        self.sounds = sounds
         self.panel = pygame.Rect(292, 140, 440, 360)
         self.close_rect = pygame.Rect(self.panel.right - 38, self.panel.y + 10, 28, 28)
         self.targets = [random.randint(15, 85) for _ in range(3)]
@@ -47,10 +57,19 @@ class AudioMixerMinigame:
         pass
 
     def _set_slider_from_y(self, idx, my):
+        prev_val = self.values[idx]
+        was_aligned = abs(prev_val - self.targets[idx]) <= 6
+
         clamped_y = max(220, min(420, my))
         self.values[idx] = (420 - clamped_y) / 2.0
+        is_aligned = abs(self.values[idx] - self.targets[idx]) <= 6
+
         if all(abs(self.values[i] - self.targets[i]) <= 6 for i in range(3)):
             self.completed = True
+        elif is_aligned and not was_aligned:
+            _play_sfx(self.sounds, "ui_click", volume=0.55)
+        elif abs(self.values[idx] - prev_val) >= 2.0:
+            _play_sfx(self.sounds, "mixer_slide", volume=0.35, cooldown_ms=90)
 
     def handle_event(self, event):
         if _check_close(event, self.close_rect):
@@ -87,8 +106,9 @@ class AudioMixerMinigame:
 class TicketPrinterMinigame:
     """Mini-jeu 2 : Appuyer sur ESPACE (ou cliquer) dans la zone verte."""
 
-    def __init__(self, task_id="task_tickets_1"):
+    def __init__(self, task_id="task_tickets_1", sounds=None):
         self.task_id = task_id
+        self.sounds = sounds
         self.panel = pygame.Rect(262, 190, 500, 260)
         self.close_rect = pygame.Rect(self.panel.right - 38, self.panel.y + 10, 28, 28)
         self.cursor_x = 0.0
@@ -121,10 +141,13 @@ class TicketPrinterMinigame:
             self.feedback_timer = 0.6
             if self.printed >= self.goal:
                 self.completed = True
+            else:
+                _play_sfx(self.sounds, "printer_print", volume=0.65)
         else:
             self.printed = max(0, self.printed - 1)
             self.feedback = "Bourrage papier ! -1"
             self.feedback_timer = 0.8
+            _play_sfx(self.sounds, "task_fail", volume=0.6)
 
     def handle_event(self, event):
         if _check_close(event, self.close_rect):
@@ -161,8 +184,9 @@ class TicketPrinterMinigame:
 class ProjectorMinigame:
     """Mini-jeu 3 (Phase 3) : Aligner les 3 projecteurs vers le haut (0°)."""
 
-    def __init__(self, task_id="task_projectors_1"):
+    def __init__(self, task_id="task_projectors_1", sounds=None):
         self.task_id = task_id
+        self.sounds = sounds
         self.panel = pygame.Rect(262, 160, 500, 320)
         self.close_rect = pygame.Rect(self.panel.right - 38, self.panel.y + 10, 28, 28)
         self.angles = [random.choice([-45, -30, -15, 15, 30, 45]) for _ in range(3)]
@@ -181,6 +205,10 @@ class ProjectorMinigame:
             self.angles[idx] = -45
         if all(a == 0 for a in self.angles):
             self.completed = True
+        else:
+            _play_sfx(self.sounds, "projector_click", volume=0.65)
+            if self.angles[idx] == 0:
+                _play_sfx(self.sounds, "ui_click", volume=0.45)
 
     def handle_event(self, event):
         if _check_close(event, self.close_rect):
@@ -230,8 +258,9 @@ class WiringMinigame:
         ("Vert", (70, 225, 125)),
     ]
 
-    def __init__(self, task_id="task_wiring_1"):
+    def __init__(self, task_id="task_wiring_1", sounds=None):
         self.task_id = task_id
+        self.sounds = sounds
         self.panel = pygame.Rect(262, 140, 500, 360)
         self.close_rect = pygame.Rect(self.panel.right - 38, self.panel.y + 10, 28, 28)
         self.right_order = [0, 1, 2, 3]
@@ -258,6 +287,7 @@ class WiringMinigame:
             for i, (lx, ly) in enumerate(self.left_pos):
                 if math.hypot(mx - lx, my - ly) <= 24:
                     self.selected_left = i
+                    _play_sfx(self.sounds, "ui_click", volume=0.5)
                     return
             if self.selected_left is not None:
                 for j, (rx, ry) in enumerate(self.right_pos):
@@ -267,8 +297,11 @@ class WiringMinigame:
                             self.selected_left = None
                             if len(self.connections) == 4:
                                 self.completed = True
+                            else:
+                                _play_sfx(self.sounds, "wire_connect", volume=0.7)
                         else:
                             self.selected_left = None
+                            _play_sfx(self.sounds, "task_fail", volume=0.55)
                         return
 
     def draw(self, screen):

@@ -85,6 +85,8 @@ class Lobby:
         self.clients = {}  # pid -> Connection
         self.host = None
         self.tick = 0
+        self.ready = {}    # pid -> bool
+        self.colors = {}   # pid -> int
 
     def dispatch(self, outputs):
         for target, msg in outputs or []:
@@ -95,7 +97,15 @@ class Lobby:
                 self.clients[target].send(msg)
 
     def announce(self):
-        players = [{"id": c.pid, "name": c.name} for c in self.clients.values()]
+        players = [
+            {
+                "id": c.pid,
+                "name": c.name,
+                "ready": self.ready.get(c.pid, False),
+                "color_idx": self.colors.get(c.pid, (c.pid - 1) % 6),
+            }
+            for c in self.clients.values()
+        ]
         self.dispatch([(None, p.make(p.LOBBY_UPDATE, lobby=self.name, host=self.host, players=players))])
 
 
@@ -213,6 +223,8 @@ class NetworkServer:
             return
         if lobby.host == conn.pid:
             lobby.host = next(iter(lobby.clients))
+        lobby.ready.pop(conn.pid, None)
+        lobby.colors.pop(conn.pid, None)
         lobby.announce()
 
     # -- heartbeat ---------------------------------------------------------

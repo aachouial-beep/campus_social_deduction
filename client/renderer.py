@@ -302,6 +302,9 @@ class GameRenderer:
             pygame.Rect(int(r.x), int(r.y), int(r.width), int(r.height))
             for r in zone.collision_rects
         ]
+        self._player_anim.clear()
+        self.camera_x = (self.map_width - self.width) * 0.5 if self.map_width < self.width else 0.0
+        self.camera_y = (self.map_height - self.height) * 0.5 if self.map_height < self.height else 0.0
 
         bg = self._load_zone_background(zone_id)
         if bg is not None:
@@ -389,14 +392,20 @@ class GameRenderer:
             pygame.draw.rect(self.map_surface, (75, 84, 102), r, 2, border_radius=3)
 
     def update_camera(self, target_x, target_y, smooth=0.15):
-        """Caméra fluide centrée sur le joueur local et bornée à la carte."""
-        desired_x = target_x - self.width / 2
-        desired_y = target_y - self.height / 2
-        self.camera_x += (desired_x - self.camera_x) * smooth
-        self.camera_y += (desired_y - self.camera_y) * smooth
+        """Caméra fluide centrée sur le joueur local, ou centrée sur la salle si plus petite que la fenêtre."""
+        if self.map_width < self.width:
+            self.camera_x = (self.map_width - self.width) * 0.5
+        else:
+            desired_x = target_x - self.width / 2
+            self.camera_x += (desired_x - self.camera_x) * smooth
+            self.camera_x = max(0.0, min(self.camera_x, self.map_width - self.width))
 
-        self.camera_x = max(0.0, min(self.camera_x, max(0, self.map_width - self.width)))
-        self.camera_y = max(0.0, min(self.camera_y, max(0, self.map_height - self.height)))
+        if self.map_height < self.height:
+            self.camera_y = (self.map_height - self.height) * 0.5
+        else:
+            desired_y = target_y - self.height / 2
+            self.camera_y += (desired_y - self.camera_y) * smooth
+            self.camera_y = max(0.0, min(self.camera_y, self.map_height - self.height))
 
     def draw_world(self, screen, state, local_player_id):
         """Dessine la carte, la scène évolutive, les corps, les joueurs et l'occlusion 2.5D."""
@@ -407,17 +416,64 @@ class GameRenderer:
         if desired_zone and desired_zone != self.zone_id and self.world_map is not None:
             self.set_zone(desired_zone)
 
+        screen.fill((15, 18, 25))
         cam = (int(self.camera_x), int(self.camera_y))
         screen.blit(self.map_surface, (-cam[0], -cam[1]))
 
         if self.world_map is None:
             self._draw_festival_stage(screen, cam, state.get("progress", 0.0))
 
-        sabotage_pos = state.get("sabotage_pos")
-        if state.get("sabotage_timer") and sabotage_pos:
-            sx, sy = int(sabotage_pos[0] - cam[0]), int(sabotage_pos[1] - cam[1])
-            pulse = 18 + int(6 * math.sin(now_ms * 0.01))
-            pygame.draw.circle(screen, (255, 65, 65), (sx, sy), pulse, 3)
+        active_sab = state.get("active_sabotage") or state.get("sabotage")
+        repair_points = (
+            active_sab.get("repair_points", [])
+            if isinstance(active_sab, dict)
+            else []
+        )
+
+        # Glowing yellow task markers for incomplete assigned tasks in current zone
+        raw_players_tmp = state.get("players", {})
+        if isinstance(raw_players_tmp, list):
+            lp_pos = next(((pl["x"], pl["y"]) for pl in raw_players_tmp if pl.get("id") == local_player_id), None)
+        else:
+            lp_dict = raw_players_tmp.get(local_player_id)
+            lp_pos = (lp_dict["x"], lp_dict["y"]) if lp_dict else None
+
+        # Fixed sabotage repair point markers from server snapshot (never randomized)
+        for pt in repair_points:
+            if pt.get("zone") != self.zone_id:
+                continue
+            sx = int(pt["x"] - cam[0])
+            sy = int(pt["y"] - cam[1])
+            pulse = 18 + int(6 * math.sin(now_ms * 0.012))
+            pygame.draw.circle(screen, (255, 55, 55), (sx, sy), pulse, 3)
+            pygame.draw.circle(screen, (255, 210, 210), (sx, sy), 6)
+            excl = self.font.render("!", True, (255, 70, 70))
+            screen.blit(excl, (sx - excl.get_width() // 2, sy - pulse - 18))
+            if lp_pos is not None and math.hypot(pt["x"] - lp_pos[0], pt["y"] - lp_pos[1]) <= 60.0:
+                lbl_text = str(pt.get("label", ""))
+                prompt_text = f"[E] {lbl_text}" if lbl_text in ("Extincteur", "Éteindre le feu") else f"[E] Réparer ({lbl_text})"
+                if lbl_text == "Extincteur":
+                    prompt_text = "[E] Prendre l'extincteur"
+                prompt = self.small_font.render(prompt_text, True, (255, 255, 255))
+                pbg = pygame.Rect(sx - prompt.get_width() // 2 - 6, sy + pulse + 4, prompt.get_width() + 12, 20)
+                pygame.draw.rect(screen, (195, 40, 40), pbg, border_radius=4)
+                screen.blit(prompt, (pbg.x + 6, pbg.y + 2))
+
+        for task in state.get("tasks", []) or []:
+            if not isinstance(task, dict) or task.get("completed", False):
+                continue
+            if task.get("zone_id") and task.get("zone_id") != self.zone_id:
+                continue
+            tx = int(task["x"] - cam[0])
+            ty = int(task["y"] - cam[1])
+            pulse_r = 16 + int(5 * math.sin(now_ms * 0.008))
+            pygame.draw.circle(screen, (250, 204, 21), (tx, ty), pulse_r, 3)
+            pygame.draw.circle(screen, (255, 240, 120), (tx, ty), 6)
+            if lp_pos is not None and math.hypot(task["x"] - lp_pos[0], task["y"] - lp_pos[1]) <= 60.0:
+                prompt = self.small_font.render(f"[E] Tâche ({task.get('task_id', '?')})", True, (20, 20, 20))
+                pbg = pygame.Rect(tx - prompt.get_width() // 2 - 6, ty - pulse_r - 24, prompt.get_width() + 12, 20)
+                pygame.draw.rect(screen, (250, 204, 21), pbg, border_radius=4)
+                screen.blit(prompt, (pbg.x + 6, pbg.y + 2))
 
         for body in state.get("bodies", []):
             bx, by = int(body["x"] - cam[0]), int(body["y"] - cam[1])
@@ -565,6 +621,78 @@ class GameRenderer:
                     pygame.draw.rect(screen, (255, 235, 95), bg, border_radius=5)
                     screen.blit(tag, (bg.x + 6, bg.y + 3))
 
+    def draw_sabotage_effects(
+        self,
+        screen,
+        sabotage_kind,
+        sabotage_timer,
+        player_world_pos,
+        cam,
+        is_saboteur=False,
+        has_extinguisher=False,
+    ):
+        """Render live Pygame visual effects for active sabotages S1-S4."""
+        if not sabotage_kind:
+            return
+        now_s = pygame.time.get_ticks() / 1000.0
+        w, h = screen.get_size()
+
+        if sabotage_kind == "blackout" and not is_saboteur:
+            # S1: Fullscreen darkness with soft circular cutout around local organizer
+            dark = pygame.Surface((w, h), pygame.SRCALPHA)
+            dark.fill((0, 0, 0, 230))
+            px = int(player_world_pos[0] - cam[0])
+            py = int(player_world_pos[1] - cam[1])
+            for radius, alpha in ((150, 140), (120, 75), (92, 0)):
+                pygame.draw.circle(dark, (0, 0, 0, alpha), (px, py), radius)
+            screen.blit(dark, (0, 0))
+
+        elif sabotage_kind == "toxic_gas":
+            # S2: Pulsing translucent green fog + drifting mist blobs + red vignette < 15s
+            fog_alpha = int(80 + 30 * math.sin(now_s * 2.2))  # 50..110
+            fog = pygame.Surface((w, h), pygame.SRCALPHA)
+            fog.fill((45, 175, 75, fog_alpha))
+            for i in range(6):
+                bx = int((i * 197 + now_s * (28 + i * 5)) % (w + 160)) - 80
+                by = int((i * 131 + math.sin(now_s + i) * 35) % h)
+                pygame.draw.circle(fog, (85, 220, 105, 42), (bx, by), 75 + (i % 3) * 20)
+            screen.blit(fog, (0, 0))
+            if sabotage_timer is not None and sabotage_timer < 15.0:
+                vig = pygame.Surface((w, h), pygame.SRCALPHA)
+                v_alpha = int(75 + 45 * math.sin(now_s * 8.0))
+                pygame.draw.rect(vig, (220, 30, 30, v_alpha), (0, 0, w, h), width=18)
+                screen.blit(vig, (0, 0))
+
+        elif sabotage_kind == "comms_down":
+            # S3: Subtle animated TV static/horizontal scanline glitches along screen edges
+            glitch = pygame.Surface((w, h), pygame.SRCALPHA)
+            for i in range(10):
+                gy = int((i * 67 + now_s * 140) % h)
+                gh = 2 if (i % 2 == 0) else 4
+                pygame.draw.rect(glitch, (220, 235, 255, 32), (0, gy, w, gh))
+            screen.blit(glitch, (0, 0))
+
+        elif sabotage_kind == "fire_print_room":
+            # S4: Animated fire flames + rising smoke in room3_print; pointer to Storage if no extinguisher
+            if self.zone_id == "room3_print":
+                fx, fy = int(489 - cam[0]), int(178 - cam[1])
+                for i in range(5):
+                    ox = int(math.sin(now_s * 7.0 + i * 1.4) * 14)
+                    oy = int(-abs(math.cos(now_s * 9.0 + i)) * 22)
+                    rad = 18 - i * 2
+                    col = (255, 90 + i * 28, 25)
+                    pygame.draw.circle(screen, col, (fx + ox, fy + oy), max(6, rad))
+                progress = 1.0 - max(0.0, min(1.0, (sabotage_timer or 60.0) / 60.0))
+                smoke_alpha = int(45 + 115 * progress)
+                smoke = pygame.Surface((w, h), pygame.SRCALPHA)
+                smoke.fill((35, 35, 42, smoke_alpha))
+                screen.blit(smoke, (0, 0))
+            if not has_extinguisher and not is_saboteur:
+                badge = pygame.Rect(w // 2 - 140, 62, 280, 26)
+                pygame.draw.rect(screen, (175, 42, 42), badge, border_radius=6)
+                txt = self.small_font.render("Extincteur : Storage (195, 790)", True, (255, 240, 200))
+                screen.blit(txt, (badge.centerx - txt.get_width() // 2, badge.centery - txt.get_height() // 2))
+
     def draw_hud(
         self,
         screen,
@@ -579,12 +707,22 @@ class GameRenderer:
         is_photographer=False,
         coop_timer=None,
         offline_test=False,
+        sabotage_title="",
+        sabotage_location="",
+        comms_down=False,
     ):
         """Affiche le HUD complet et retourne le rect du bouton Annuler (tâche coop)."""
-        pygame.draw.rect(screen, (24, 28, 38), (20, 18, 250, 26), border_radius=6)
-        pygame.draw.rect(screen, (60, 220, 120), (22, 20, int(246 * max(0.0, min(1.0, progress))), 22), border_radius=5)
-        txt = self.font.render(f"Tâches : {int(progress * 100)}%", True, (255, 255, 255))
-        screen.blit(txt, (95, 22))
+        if comms_down:
+            flicker = (pygame.time.get_ticks() // 260) % 2 == 0
+            bar_col = (195, 38, 38) if flicker else (120, 28, 28)
+            pygame.draw.rect(screen, bar_col, (20, 18, 250, 26), border_radius=6)
+            txt = self.small_font.render("SIGNAL PERDU / COMMS HS", True, (255, 240, 240))
+            screen.blit(txt, (20 + (250 - txt.get_width()) // 2, 23))
+        else:
+            pygame.draw.rect(screen, (24, 28, 38), (20, 18, 250, 26), border_radius=6)
+            pygame.draw.rect(screen, (60, 220, 120), (22, 20, int(246 * max(0.0, min(1.0, progress))), 22), border_radius=5)
+            txt = self.font.render(f"Tâches : {int(progress * 100)}%", True, (255, 255, 255))
+            screen.blit(txt, (95, 22))
 
         if role_name:
             role_txt = self.font.render(f"Rôle : {role_name}", True, (255, 225, 110))
@@ -600,22 +738,15 @@ class GameRenderer:
         screen.blit(ping_txt, (self.width - 135, 18))
 
         if sabotage_timer is not None and sabotage_timer > 0:
-            banner = pygame.Rect(self.width // 2 - 205, 14, 410, 38)
+            banner = pygame.Rect(self.width // 2 - 250, 14, 500, 44)
             pygame.draw.rect(screen, (195, 35, 35), banner, border_radius=8)
-            stxt = self.big_font.render(f"PANNE CRITIQUE : {int(sabotage_timer)}s", True, (255, 255, 255))
-            screen.blit(stxt, (banner.centerx - stxt.get_width() // 2, banner.y + 6))
-
-            if sabotage_pos and local_world_pos:
-                dx = sabotage_pos[0] - local_world_pos[0]
-                dy = sabotage_pos[1] - local_world_pos[1]
-                dist = int(math.hypot(dx, dy))
-                if dist > 110:
-                    ang = math.atan2(dy, dx)
-                    cx, cy = self.width // 2 + math.cos(ang) * 140, self.height // 2 + math.sin(ang) * 100
-                    tip = (cx + math.cos(ang) * 16, cy + math.sin(ang) * 16)
-                    left = (cx + math.cos(ang + 2.4) * 12, cy + math.sin(ang + 2.4) * 12)
-                    right = (cx + math.cos(ang - 2.4) * 12, cy + math.sin(ang - 2.4) * 12)
-                    pygame.draw.polygon(screen, (255, 70, 70), [tip, left, right])
+            pygame.draw.rect(screen, (255, 190, 190), banner, 2, border_radius=8)
+            rem = max(0, int(math.ceil(sabotage_timer)))
+            mm, ss = divmod(rem, 60)
+            label_name = sabotage_title or "SABOTAGE ACTIF"
+            loc_suffix = f" ({sabotage_location})" if sabotage_location else ""
+            stxt = self.font.render(f"{label_name}{loc_suffix} — {mm:02d}:{ss:02d}", True, (255, 255, 255))
+            screen.blit(stxt, (banner.centerx - stxt.get_width() // 2, banner.centery - stxt.get_height() // 2))
 
         if phone_alert:
             phone_rect = pygame.Rect(self.width - 280, self.height - 132, 260, 88)

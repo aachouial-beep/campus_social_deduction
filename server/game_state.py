@@ -32,10 +32,19 @@ from shared.constants import (
     Role,
 )
 
-TASK_INTERACT_RADIUS: float = REPORT_RANGE
-VALID_SABOTAGE_KINDS: frozenset[str] = frozenset(
-    {"blackout", "fire_alarm", "stolen_permit"}
-)
+from shared.task_catalog import SABOTAGE_CATALOG, get_sabotage_repair_points
+
+TASK_INTERACT_RADIUS: float = 60.0
+SABOTAGE_COOLDOWN: float = 30.0
+SABOTAGE_TIMERS: dict[str, float | None] = {
+    kind: defn.timer_sec for kind, defn in SABOTAGE_CATALOG.items()
+}
+SABOTAGE_TIMERS.update({
+    # Legacy aliases kept for backwards compatibility
+    "fire_alarm": CRITICAL_SABOTAGE_DURATION,
+    "stolen_permit": CRITICAL_SABOTAGE_DURATION,
+})
+VALID_SABOTAGE_KINDS: frozenset[str] = frozenset(SABOTAGE_TIMERS.keys())
 
 PLAYER_COLORS: tuple[str, ...] = (
     "red",
@@ -81,6 +90,7 @@ class PlayerState:
     flashed_timer: float = 0.0
     emergency_meetings_left: int = 1
     fake_alerts_left: int = GOSSIP_FAKE_ALERT_QUOTA
+    has_extinguisher: bool = False
 
     @property
     def faction(self) -> Faction:
@@ -101,14 +111,15 @@ class BodyState:
 
 @dataclass(slots=True)
 class SabotageState:
-    """Active critical sabotage crisis with a 45s countdown."""
+    """Active sabotage crisis (timer is None for untimed crises like S1/S3)."""
 
     kind: str
-    timer: float = CRITICAL_SABOTAGE_DURATION
+    timer: float | None = CRITICAL_SABOTAGE_DURATION
     triggered_by: int = 0
     zone_id: str | None = None
     x: float | None = None
     y: float | None = None
+    repaired_zones: set[str] = field(default_factory=set)
 
 
 class GameState:
@@ -135,7 +146,10 @@ class GameState:
         self.meeting_count: int = 0
         self.is_first_free_emergency: bool = False
         self.active_sabotage: SabotageState | None = None
+        self.sabotage_cooldown: float = 0.0
+        self.saboteur_count: int = 1
         self.winner: str | None = None
+        self.end_reason: str = ""
 
     def _get_default_spawn_coords(self) -> tuple[str, float, float]:
         """Resolve the starting zone and (x, y) spawn coordinates."""
@@ -184,16 +198,34 @@ class GameState:
             self.meeting_count = 0
             self.is_first_free_emergency = False
             self.active_sabotage = None
+            self.sabotage_cooldown = 0.0
             self.winner = None
         return removed
 
-    def assign_roles(self) -> None:
-        """Assign balanced roles across all connected players.
+    def max_saboteurs(self) -> int:
+        """Maximum allowed saboteurs given current player count (keeps crew > saboteurs)."""
+        n = len(self.players)
+        if n < 3:
+            return 1
+        return max(1, min(3, (n - 1) // 2))
 
+    def set_saboteur_count(self, count: int) -> int:
+        """Set configured saboteur count in ``[1, 3]`` (clamped to player count at start)."""
+        if isinstance(count, bool) or not isinstance(count, int):
+            return self.saboteur_count
+        self.saboteur_count = max(1, min(3, count))
+        return self.saboteur_count
+
+    def assign_roles(self, rng: random.Random | None = None) -> None:
+        """Randomly assign balanced roles across all connected players.
+
+        - Uses ``rng.shuffle`` (or module ``random.shuffle``) so the first
+          player/host is never deterministically picked as Saboteur.
+        - Honors ``self.saboteur_count`` clamped so crew outnumber saboteurs
+          whenever ``len(players) >= 3``.
         - ``inspecteur`` is only included when ``len(players) >= 6``.
-        - For 2-5 players, assigns 1 ``saboteur`` (lowest ID) and Crew roles.
         """
-        pids = sorted(self.players.keys())
+        pids = list(self.players.keys())
         n = len(pids)
         if n == 0:
             return
@@ -201,13 +233,22 @@ class GameState:
             self.players[pids[0]].role = Role.STANDARD_ORGANIZER
             return
 
+        chooser = rng if rng is not None else random
+        chooser.shuffle(pids)
+
+        target_sabs = max(1, min(self.saboteur_count, self.max_saboteurs()))
         roles_to_assign: list[Role] = [Role.SABOTEUR]
         if n >= 7:
             roles_to_assign.append(Role.GOSSIP)
-        if n >= MIN_PLAYERS_FOR_INSPECTOR:
+        while len(roles_to_assign) < target_sabs:
+            roles_to_assign.append(Role.SABOTEUR)
+
+        # Ensure colporteur still appears naturally at 7+ even with 1 saboteur? No, keep balanced with saboteur_count.
+        if n >= MIN_PLAYERS_FOR_INSPECTOR and len(roles_to_assign) < n:
             roles_to_assign.append(Role.DEANS_INSPECTOR)
-        if n >= 5:
+        if n >= 5 and len(roles_to_assign) < n:
             roles_to_assign.append(Role.CLUB_PRESIDENT)
+        if n >= 5 and len(roles_to_assign) < n:
             roles_to_assign.append(Role.PHOTOGRAPHER)
 
         while len(roles_to_assign) < n:
@@ -228,6 +269,7 @@ class GameState:
         self.meeting_count = 0
         self.is_first_free_emergency = False
         self.active_sabotage = None
+        self.sabotage_cooldown = 0.0
         self.winner = None
 
         zone_id, spawn_x, spawn_y = self._get_default_spawn_coords()
@@ -416,6 +458,11 @@ class GameState:
         """Call an emergency meeting if the caller is alive and has quota left."""
         if self.phase != GamePhase.PLAYING:
             return False
+        if (
+            self.active_sabotage is not None
+            and self.active_sabotage.kind == "comms_down"
+        ):
+            return False
 
         caller = self.players.get(caller_id)
         if caller is None or not caller.is_alive:
@@ -545,10 +592,15 @@ class GameState:
 
     def assign_tasks(
         self,
-        tasks_per_player: int = 3,
+        tasks_per_player: int = 4,
         available_tasks: list[TaskState | tuple[str, str, float, float]] | None = None,
     ) -> None:
-        """Assign unique tasks to crew players; Saboteurs receive no tasks."""
+        """Assign unique random tasks to all players (Saboteur tasks are fake/optional).
+
+        Samples globally without replacement across all players whenever
+        ``len(players) * tasks_per_player <= len(pool)``. Never assigns the
+        same task twice to a single player.
+        """
         if available_tasks is not None:
             pool: list[tuple[str, str, float, float]] = [
                 (t.task_id, t.zone_id, t.x, t.y) if isinstance(t, TaskState) else t
@@ -557,17 +609,32 @@ class GameState:
         else:
             pool = self._gather_task_pool()
 
-        for pl in self.players.values():
-            if pl.faction == Faction.SABOTEURS or not pool or tasks_per_player <= 0:
+        if not pool or tasks_per_player <= 0:
+            for pl in self.players.values():
                 pl.tasks = []
-                continue
+            return
 
-            count = min(tasks_per_player, len(pool))
-            chosen = random.sample(pool, count)
-            pl.tasks = [
-                TaskState(task_id=tid, zone_id=zid, x=tx, y=ty, completed=False)
-                for tid, zid, tx, ty in chosen
-            ]
+        pids = list(self.players.keys())
+        count = min(tasks_per_player, len(pool))
+        total_needed = len(pids) * count
+
+        if total_needed <= len(pool):
+            shuffled = random.sample(pool, total_needed)
+            idx = 0
+            for pid in pids:
+                chosen = shuffled[idx : idx + count]
+                idx += count
+                self.players[pid].tasks = [
+                    TaskState(task_id=tid, zone_id=zid, x=tx, y=ty, completed=False)
+                    for tid, zid, tx, ty in chosen
+                ]
+        else:
+            for pid in pids:
+                chosen = random.sample(pool, count)
+                self.players[pid].tasks = [
+                    TaskState(task_id=tid, zone_id=zid, x=tx, y=ty, completed=False)
+                    for tid, zid, tx, ty in chosen
+                ]
 
     def complete_task(
         self,
@@ -664,8 +731,10 @@ class GameState:
         x: float | None = None,
         y: float | None = None,
     ) -> bool:
-        """Start a 45-second critical sabotage crisis triggered by an alive Saboteur."""
+        """Start a sabotage crisis triggered by an alive Saboteur (30s cooldown after repair)."""
         if self.phase != GamePhase.PLAYING or self.active_sabotage is not None:
+            return False
+        if self.sabotage_cooldown > 0.0:
             return False
         if not isinstance(kind, str) or kind not in VALID_SABOTAGE_KINDS:
             return False
@@ -673,29 +742,39 @@ class GameState:
         if player is None or not player.is_alive or player.faction != Faction.SABOTEURS:
             return False
 
+        sab_defn = SABOTAGE_CATALOG.get(kind)
+        default_zone = sab_defn.repair_locations[0][0] if sab_defn else player.zone_id
+        default_x = sab_defn.repair_locations[0][1] if sab_defn else player.x
+        default_y = sab_defn.repair_locations[0][2] if sab_defn else player.y
+
         self.active_sabotage = SabotageState(
             kind=kind,
-            timer=CRITICAL_SABOTAGE_DURATION,
+            timer=SABOTAGE_TIMERS[kind],
             triggered_by=player_id,
-            zone_id=zone_id if zone_id is not None else player.zone_id,
-            x=x if x is not None else player.x,
-            y=y if y is not None else player.y,
+            zone_id=zone_id if zone_id is not None else default_zone,
+            x=x if x is not None else default_x,
+            y=y if y is not None else default_y,
         )
         return True
 
     def tick_sabotage(self, dt: float) -> bool:
-        """Decrement active sabotage timer; trigger impostor victory at 0s."""
-        if (
-            self.phase != GamePhase.PLAYING
-            or self.active_sabotage is None
-            or dt <= 0.0
-        ):
+        """Decrement sabotage timer (or cooldown); trigger impostor victory at 0s."""
+        if self.phase != GamePhase.PLAYING or dt <= 0.0:
+            return False
+
+        if self.active_sabotage is None:
+            if self.sabotage_cooldown > 0.0:
+                self.sabotage_cooldown = max(0.0, self.sabotage_cooldown - dt)
+            return False
+
+        if self.active_sabotage.timer is None:
             return False
 
         self.active_sabotage.timer = max(0.0, self.active_sabotage.timer - dt)
         if self.active_sabotage.timer <= 0.0:
             self.phase = GamePhase.GAME_OVER
-            self.winner = "impostor"
+            self.winner = "saboteurs"
+            self.end_reason = "Sabotage timer expired"
             return True
         return False
 
@@ -704,8 +783,19 @@ class GameState:
         player_id: int,
         *,
         check_proximity: bool = True,
+        step: str | None = None,
     ) -> bool:
-        """Clear the active sabotage crisis when resolved by an alive nearby player."""
+        """Advance or complete the active sabotage crisis for ``player_id``.
+
+        - ``S1`` (``blackout``) and ``S3`` (``comms_down``): clear immediately and
+          start the 30s cooldown.
+        - ``S2`` (``toxic_gas``): requires both ``cafeteria`` and ``room1_gym``
+          valves before clearing.
+        - ``S4`` (``fire_print_room``): strict 2-stage flow — Stage 1 picks up
+          the extinguisher in ``room6_storage`` (195, 790) without ending ``S4``;
+          Stage 2 extinguishes the fire in ``room3_print`` (420, 470) and clears
+          ``S4`` completely.
+        """
         if self.phase != GamePhase.PLAYING or self.active_sabotage is None:
             return False
         player = self.players.get(player_id)
@@ -713,19 +803,79 @@ class GameState:
             return False
 
         sab = self.active_sabotage
-        if (
-            check_proximity
-            and sab.zone_id is not None
-            and sab.x is not None
-            and sab.y is not None
-        ):
-            if player.zone_id != sab.zone_id:
-                return False
-            if math.hypot(sab.x - player.x, sab.y - player.y) > REPORT_RANGE:
-                return False
+        valid_points = get_sabotage_repair_points(
+            sab.kind,
+            has_extinguisher=player.has_extinguisher,
+        )
 
+        # Match against the player's current valid repair point(s)
+        matched_point: dict[str, float | str] | None = None
+        if check_proximity:
+            for pt in valid_points:
+                if player.zone_id == pt["zone"]:
+                    if (
+                        math.hypot(float(pt["x"]) - player.x, float(pt["y"]) - player.y)
+                        <= REPORT_RANGE
+                    ):
+                        matched_point = pt
+                        break
+            if matched_point is None:
+                return False
+        elif valid_points:
+            matched_point = valid_points[0]
+
+        # S4: strict 2-stage extinguisher pickup -> extinguish fire
+        if sab.kind == "fire_print_room":
+            if not player.has_extinguisher:
+                if check_proximity and player.zone_id != "room6_storage":
+                    return False
+                player.has_extinguisher = True
+                return True
+            if step == "pickup":
+                return False
+            if check_proximity and player.zone_id != "room3_print":
+                return False
+            self.active_sabotage = None
+            self.sabotage_cooldown = SABOTAGE_COOLDOWN
+            for pl in self.players.values():
+                pl.has_extinguisher = False
+            return True
+
+        # S2: requires both Cafeteria and Gym valves
+        if sab.kind == "toxic_gas" and check_proximity:
+            if matched_point is not None:
+                sab.repaired_zones.add(str(matched_point["zone"]))
+            if not {"cafeteria", "room1_gym"}.issubset(sab.repaired_zones):
+                return True
+            self.active_sabotage = None
+            self.sabotage_cooldown = SABOTAGE_COOLDOWN
+            return True
+
+        # Single-step sabotages (S1 blackout, S3 comms_down, legacy aliases)
         self.active_sabotage = None
+        self.sabotage_cooldown = SABOTAGE_COOLDOWN
+        for pl in self.players.values():
+            pl.has_extinguisher = False
         return True
+
+    def find_repair_point_for_player(
+        self, player_id: int, radius: float = TASK_INTERACT_RADIUS
+    ) -> dict[str, float | str] | None:
+        """Return the fixed repair point dict if ``player_id`` is within ``radius``."""
+        if self.phase != GamePhase.PLAYING or self.active_sabotage is None:
+            return None
+        player = self.players.get(player_id)
+        if player is None or not player.is_alive:
+            return None
+        pts = get_sabotage_repair_points(
+            self.active_sabotage.kind,
+            has_extinguisher=player.has_extinguisher,
+        )
+        for pt in pts:
+            if player.zone_id == pt["zone"]:
+                if math.hypot(float(pt["x"]) - player.x, float(pt["y"]) - player.y) <= radius:
+                    return pt
+        return None
 
     def use_flash(
         self,
@@ -831,9 +981,16 @@ class GameState:
             if b.zone_id == viewer_zone
         ]
 
+        comms_down = (
+            self.active_sabotage is not None
+            and self.active_sabotage.kind == "comms_down"
+            and not viewer_is_saboteur
+        )
         completed_count, total_count = self.get_task_progress()
         own_tasks = (
-            [
+            []
+            if comms_down or viewer is None
+            else [
                 {
                     "task_id": t.task_id,
                     "zone_id": t.zone_id,
@@ -843,9 +1000,31 @@ class GameState:
                 }
                 for t in viewer.tasks
             ]
-            if viewer is not None
-            else []
         )
+
+        viewer_has_ext = viewer.has_extinguisher if viewer is not None else False
+        active_sab_payload: dict | None = None
+        if self.active_sabotage is not None:
+            sab_kind = self.active_sabotage.kind
+            sab_defn = SABOTAGE_CATALOG.get(sab_kind)
+            repair_points = get_sabotage_repair_points(
+                sab_kind,
+                has_extinguisher=viewer_has_ext,
+            )
+            active_sab_payload = {
+                "id": sab_defn.sabotage_id if sab_defn else sab_kind,
+                "sabotage_id": sab_defn.sabotage_id if sab_defn else None,
+                "kind": sab_kind,
+                "title": sab_defn.title if sab_defn else sab_kind,
+                "location_label": sab_defn.location_label if sab_defn else "",
+                "timer": self.active_sabotage.timer,
+                "zone_id": self.active_sabotage.zone_id,
+                "x": self.active_sabotage.x,
+                "y": self.active_sabotage.y,
+                "has_extinguisher": viewer_has_ext,
+                "repair_points": repair_points,
+                "repaired_zones": sorted(self.active_sabotage.repaired_zones),
+            }
 
         return {
             "phase": str(self.phase),
@@ -854,22 +1033,18 @@ class GameState:
             "players": visible_players,
             "bodies": visible_bodies,
             "tasks": own_tasks,
-            "task_progress": {
-                "completed": completed_count,
-                "total": total_count,
-                "ratio": (completed_count / total_count if total_count > 0 else 0.0),
-            },
-            "sabotage": (
-                {
-                    "kind": self.active_sabotage.kind,
-                    "timer": self.active_sabotage.timer,
-                    "zone_id": self.active_sabotage.zone_id,
-                    "x": self.active_sabotage.x,
-                    "y": self.active_sabotage.y,
+            "task_progress": (
+                {"completed": 0, "total": 0, "ratio": 0.0, "hidden": True}
+                if comms_down
+                else {
+                    "completed": completed_count,
+                    "total": total_count,
+                    "ratio": (completed_count / total_count if total_count > 0 else 0.0),
                 }
-                if self.active_sabotage is not None
-                else None
             ),
+            "sabotage": active_sab_payload,
+            "active_sabotage": active_sab_payload,
+            "sabotage_cooldown": self.sabotage_cooldown,
             "winner": self.winner,
         }
 

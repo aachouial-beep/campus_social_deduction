@@ -19,6 +19,7 @@ MAX_MESSAGE_SIZE = 64 * 1024  # octets (client -> serveur et serveur -> client)
 # Client -> Serveur
 HELLO = "HELLO"
 START_GAME = "START_GAME"
+SET_LOBBY_CONFIG = "SET_LOBBY_CONFIG"
 SET_READY = "SET_READY"
 SET_COLOR = "SET_COLOR"
 MOVE = "MOVE"
@@ -55,6 +56,7 @@ _OPT_STR = (str, type(None))
 CLIENT_SCHEMAS = {
     HELLO: {"name": str, "version": int, "lobby": str},
     START_GAME: {},
+    SET_LOBBY_CONFIG: {"saboteur_count": int},
     SET_READY: {"ready": bool},
     SET_COLOR: {"color_idx": int},
     MOVE: {"seq": int, "timestamp": _NUM, "dx": _NUM, "dy": _NUM},

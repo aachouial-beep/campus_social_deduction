@@ -1,0 +1,18 @@
+{
+  "muted": false,
+  "music_enabled": true,
+  "volumes": {
+    "master": 1.0,
+    "music": 0.62,
+    "actions": 1.0,
+    "minigames": 1.0,
+    "ui": 1.0,
+    "steps": 0.8
+  },
+  "cat_enabled": {
+    "actions": true,
+    "minigames": true,
+    "ui": true,
+    "steps": true
+  }
+}

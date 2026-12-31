@@ -1,35 +1,98 @@
-<?xml version='1.0' encoding='utf-8'?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="48" height="36" tilewidth="24" tileheight="24" infinite="0" nextlayerid="7" nextobjectid="500">
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="24" height="36" tilewidth="24" tileheight="24" infinite="0" nextlayerid="8" nextobjectid="18">
  <imagelayer id="1" name="room3_print">
-  <image source="../images/room3_print.png" width="1152" height="864" />
+  <image source="../images/room3_print.png" width="576" height="864"/>
  </imagelayer>
- <objectgroup id="2" name="collisions">
-  <object id="1" name="wall_top" x="0" y="0" width="1152" height="168" />
-  <object id="2" name="wall_bot" x="0" y="840" width="1152" height="24" />
-  <object id="3" name="wall_left" x="0" y="168" width="24" height="672" />
-  <object id="4" name="wall_right" x="1128" y="168" width="24" height="672" />
-  <object id="5" name="glass_counter_wall" x="34" y="396" width="1084" height="152" />
+ <objectgroup id="2" name="collisions" visible="0">
+  <object id="1" name="wall_top" x="0" y="0">
+   <polygon points="0,0 576,0 576,168 0,168"/>
+  </object>
+  <object id="2" name="wall_bot" x="0" y="840">
+   <polygon points="0,0 576,0 576,24 0,24"/>
+  </object>
+  <object id="3" name="wall_left" x="0" y="168">
+   <polygon points="0,0 24,0 24,672 0,672"/>
+  </object>
+  <object id="4" name="wall_right" x="552" y="168">
+   <polygon points="0,0 24,0 24,672 0,672"/>
+  </object>
+  <object id="5" name="printer_table" x="54" y="168">
+   <polygon points="0,0 261,0 261,222 0,222"/>
+  </object>
+  <object id="6" name="paper_stacks_back" x="321" y="168">
+   <polygon points="0,0 132,0 132,114 0,114"/>
+  </object>
+  <object id="7" name="paper_stack_mid" x="327" y="282">
+   <polygon points="0,0 60,0 60,54 0,54"/>
+  </object>
+  <object id="8" name="cardboard_box" x="450" y="200">
+   <polygon points="0,0 81,0 81,55 0,55"/>
+  </object>
+  <object id="9" name="glass_booth" x="37" y="390">
+   <polygon points="0,0 368,0 368,225 0,225"/>
+  </object>
  </objectgroup>
- <objectgroup id="3" name="tasks">
-  <object id="6" name="print_pickup_docs" type="task" x="470" y="566" width="180" height="68">
+ <objectgroup color="#facc15" id="3" name="tasks">
+  <object id="14" name="T16" type="task" x="343.451" y="346.215" width="60" height="60">
    <properties>
-    <property name="task_id" value="print_pickup_docs" />
-    <property name="type" value="solo" />
+    <property name="duration_sec" type="int" value="20"/>
+    <property name="minigame" value="color_sliders"/>
+    <property name="task_id" value="T16"/>
+    <property name="title" value="طباعة الملصقات"/>
+   </properties>
+  </object>
+  <object id="15" name="T17" type="task" x="384.902" y="271.647" width="60" height="60">
+   <properties>
+    <property name="duration_sec" type="int" value="12"/>
+    <property name="minigame" value="order_pages"/>
+    <property name="task_id" value="T17"/>
+    <property name="title" value="ترتيب المنشورات"/>
+   </properties>
+  </object>
+  <object id="16" name="T18" type="task" x="168.589" y="605.726" width="60" height="60">
+   <properties>
+    <property name="duration_sec" type="int" value="15"/>
+    <property name="minigame" value="trace_cut"/>
+    <property name="task_id" value="T18"/>
+    <property name="title" value="قص بطاقات الدخول"/>
    </properties>
   </object>
  </objectgroup>
- <objectgroup id="4" name="spawns">
-  <object id="7" name="from_entrance_hall" x="322" y="742">
-   <point />
+ <objectgroup id="4" name="spawns" visible="0">
+  <object id="12" name="from_entrance_hall" x="364" y="740">
+   <point/>
   </object>
  </objectgroup>
- <objectgroup id="5" name="portals">
-  <object id="8" name="to_entrance_hall" type="portal" x="252" y="796" width="140" height="44">
+ <objectgroup id="5" name="portals" visible="0">
+  <object id="13" name="to_entrance_hall" type="portal" x="300" y="796" width="128" height="44">
    <properties>
-    <property name="target_zone" value="entrance_hall" />
-    <property name="target_spawn" value="from_room3_print" />
+    <property name="target_spawn" value="from_room3_print"/>
+    <property name="target_zone" value="entrance_hall"/>
    </properties>
   </object>
  </objectgroup>
- <objectgroup id="6" name="occlusion"/>
+ <objectgroup id="6" name="occlusion" visible="0">
+  <object id="10" name="glass_booth" x="37" y="390">
+   <properties>
+    <property name="base_y" type="int" value="615"/>
+   </properties>
+   <polygon points="0,0 0,224 367,224 367,27 370,26 370,0"/>
+  </object>
+  <object id="11" name="paper_stack_mid" x="327" y="219">
+   <properties>
+    <property name="base_y" type="int" value="336"/>
+   </properties>
+   <polygon points="0,0 0,87 3,88 3,116 56,116 56,86 53,85 53,0"/>
+  </object>
+ </objectgroup>
+ <objectgroup color="#ef4444" id="7" name="sabotages">
+  <object id="17" name="S4" type="sabotage" x="459.332" y="148.397" width="60" height="60">
+   <properties>
+    <property name="kind" value="fire_print_room"/>
+    <property name="sabotage_id" value="S4"/>
+    <property name="timer_sec" type="int" value="60"/>
+    <property name="title" value="حريق غرفة الطباعة (حريق)"/>
+   </properties>
+  </object>
+ </objectgroup>
 </map>

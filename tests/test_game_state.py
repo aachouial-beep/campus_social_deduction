@@ -128,48 +128,52 @@ def test_kill_creates_persistent_body_and_ghost_passes_walls() -> None:
     gs.add_player(4, "Witness2")
     gs.start_game()
 
-    # Player 1 is assigned Role.SABOTEUR in start_game().
-    assert gs.players[1].role == Role.SABOTEUR
-    assert gs.players[2].role == Role.STANDARD_ORGANIZER
+    # One player is randomly assigned Role.SABOTEUR in start_game().
+    sab_id = next(pid for pid, pl in gs.players.items() if pl.role == Role.SABOTEUR)
+    victim_id = next(pid for pid in gs.players if pid != sab_id)
+    witness_id = next(pid for pid in gs.players if pid not in (sab_id, victim_id))
+    assert gs.players[sab_id].role == Role.SABOTEUR
+    assert gs.players[victim_id].role == Role.STANDARD_ORGANIZER
 
-    body = gs.kill_player(1, 2)
+    body = gs.kill_player(sab_id, victim_id)
     assert isinstance(body, BodyState)
-    assert body.player_id == 2
+    assert body.player_id == victim_id
     assert body.zone_id == "entrance_hall"
     assert len(gs.bodies) == 1
 
-    victim = gs.players[2]
+    victim = gs.players[victim_id]
     assert victim.is_alive is False
     assert victim.is_ghost is True
 
-    # Witness sees body in exterior, does NOT see ghost, does NOT see Saboteur role.
-    snap_witness = gs.get_snapshot_for_player(3)
+    # Witness sees body in entrance_hall, does NOT see ghost, does NOT see Saboteur role.
+    snap_witness = gs.get_snapshot_for_player(witness_id)
     assert len(snap_witness["bodies"]) == 1
-    assert snap_witness["bodies"][0]["player_id"] == 2
+    assert snap_witness["bodies"][0]["player_id"] == victim_id
     visible_ids = {entry["id"] for entry in snap_witness["players"]}
-    assert visible_ids == {1, 3, 4}
-    sab_entry = next(e for e in snap_witness["players"] if e["id"] == 1)
+    assert victim_id not in visible_ids
+    assert sab_id in visible_ids
+    sab_entry = next(e for e in snap_witness["players"] if e["id"] == sab_id)
     assert sab_entry["role"] is None
 
-    # Witness moves into library -> body is hidden from library snapshot, but persists in exterior.
+    # Witness moves into library -> body is hidden from library snapshot, but persists in entrance_hall.
     for _ in range(15):
-        gs.move_player(3, 0.0, 1.0, 0.1)
-        if gs.players[3].zone_id == "library":
+        gs.move_player(witness_id, 0.0, 1.0, 0.1)
+        if gs.players[witness_id].zone_id == "library":
             break
-    assert gs.players[3].zone_id == "library"
-    assert gs.get_snapshot_for_player(3)["bodies"] == []
+    assert gs.players[witness_id].zone_id == "library"
+    assert gs.get_snapshot_for_player(witness_id)["bodies"] == []
     assert len(gs.bodies) == 1
 
-    # Witness returns to exterior via portal at (10..40, 10..40) -> body is still there.
-    gs.move_player(3, -1.0, -1.0, 0.3)
-    assert gs.players[3].zone_id == "entrance_hall"
-    snap_return = gs.get_snapshot_for_player(3)
+    # Witness returns to entrance_hall via portal at (10..40, 10..40) -> body is still there.
+    gs.move_player(witness_id, -1.0, -1.0, 0.3)
+    assert gs.players[witness_id].zone_id == "entrance_hall"
+    snap_return = gs.get_snapshot_for_player(witness_id)
     assert len(snap_return["bodies"]) == 1
-    assert snap_return["bodies"][0]["player_id"] == 2
+    assert snap_return["bodies"][0]["player_id"] == victim_id
 
     # Victim (ghost) can pass straight through the exterior wall at x=[150, 170].
     for _ in range(10):
-        gs.move_player(2, 1.0, 0.0, 0.1)
+        gs.move_player(victim_id, 1.0, 0.0, 0.1)
     assert victim.x > 170.0
 
 
@@ -195,7 +199,8 @@ def test_create_logic_wires_to_game_state() -> None:
     chat_out = logic.handle_action(1, p.make(p.CHAT_MSG, text="  hello campus  "))
     assert chat_out == [(None, p.make(p.CHAT_MSG, sender=1, text="hello campus"))]
 
-    kill_out = logic.handle_action(1, p.make(p.KILL_ATTEMPT))
+    sab_id = next(pid for pid, pl in logic.state.players.items() if pl.role == Role.SABOTEUR)
+    kill_out = logic.handle_action(sab_id, p.make(p.KILL_ATTEMPT))
     assert len(kill_out) == 1
     assert kill_out[0][1]["name"] == "PLAYER_KILLED"
     killed_pid = kill_out[0][1]["target"]

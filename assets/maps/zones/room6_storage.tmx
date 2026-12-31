@@ -1,42 +1,263 @@
-<?xml version='1.0' encoding='utf-8'?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="40" height="40" tilewidth="24" tileheight="24" infinite="0" nextlayerid="7" nextobjectid="500">
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="40" height="40" tilewidth="24" tileheight="24" infinite="0" nextlayerid="8" nextobjectid="53">
  <imagelayer id="1" name="room6_storage">
-  <image source="../images/room6_storage.png" width="960" height="960" />
+  <image source="../images/room6_storage.png" width="960" height="960"/>
  </imagelayer>
- <objectgroup id="2" name="collisions">
-  <object id="1" name="wall_top" x="0" y="0" width="960" height="168" />
-  <object id="2" name="wall_bot" x="0" y="936" width="960" height="24" />
-  <object id="3" name="wall_left" x="0" y="168" width="24" height="768" />
-  <object id="4" name="wall_right" x="936" y="168" width="24" height="768" />
-  <object id="5" name="shelf_left" x="58" y="168" width="286" height="56" />
-  <object id="6" name="shelf_right" x="384" y="168" width="286" height="56" />
-  <object id="7" name="chairs_stack" x="72" y="282" width="154" height="146" />
-  <object id="8" name="table_mid" x="294" y="288" width="194" height="190" />
-  <object id="9" name="table_right" x="544" y="270" width="174" height="180" />
-  <object id="10" name="boxes_left" x="72" y="514" width="224" height="356" />
-  <object id="11" name="open_box_mid" x="336" y="616" width="196" height="156" />
-  <object id="12" name="boxes_right" x="576" y="622" width="316" height="232" />
+ <objectgroup id="2" name="collisions" visible="0">
+  <object id="1" name="wall_top" x="0" y="0">
+   <polygon points="0,0 960,0 960,168 0,168"/>
+  </object>
+  <object id="2" name="wall_bot" x="0" y="936">
+   <polygon points="0,0 960,0 960,24 0,24"/>
+  </object>
+  <object id="3" name="wall_left" x="0" y="168">
+   <polygon points="0,0 24,0 24,768 0,768"/>
+  </object>
+  <object id="4" name="wall_right" x="936" y="168">
+   <polygon points="0,0 24,0 24,768 0,768"/>
+  </object>
+  <object id="5" name="shelf_left" x="60" y="168">
+   <polygon points="0,0 282,0 282,99 0,99"/>
+  </object>
+  <object id="6" name="shelf_right" x="384" y="168">
+   <polygon points="0,0 282,0 282,99 0,99"/>
+  </object>
+  <object id="7" name="bottles" x="736" y="250">
+   <polygon points="0,0 170,0 170,35 0,35"/>
+  </object>
+  <object id="8" name="chairs_blue" x="78" y="385">
+   <polygon points="0,0 42,0 42,50 0,50"/>
+  </object>
+  <object id="9" name="chairs_red" x="168" y="385">
+   <polygon points="0,0 42,0 42,50 0,50"/>
+  </object>
+  <object id="10" name="tables_stacked_1" x="294" y="340">
+   <polygon points="0,0 189,0 189,98 0,98"/>
+  </object>
+  <object id="11" name="tables_stacked_2" x="546" y="370">
+   <polygon points="0,0 171,0 171,71 0,71"/>
+  </object>
+  <object id="12" name="ladder" x="548" y="560">
+   <polygon points="0,0 88,0 88,82 0,82"/>
+  </object>
+  <object id="13" name="mop" x="768" y="444">
+   <polygon points="0,0 81,0 81,45 0,45"/>
+  </object>
+  <object id="14" name="bucket" x="857" y="455">
+   <polygon points="0,0 67,0 67,46 0,46"/>
+  </object>
+  <object id="15" name="broom" x="846" y="645">
+   <polygon points="0,0 63,0 63,48 0,48"/>
+  </object>
+  <object id="16" name="boxes_a" x="72" y="570">
+   <polygon points="0,0 99,0 99,81 0,81"/>
+  </object>
+  <object id="17" name="box_b" x="180" y="610">
+   <polygon points="0,0 93,0 93,59 0,59"/>
+  </object>
+  <object id="18" name="box_c" x="66" y="760">
+   <polygon points="0,0 123,0 123,77 0,77"/>
+  </object>
+  <object id="19" name="box_d" x="210" y="815">
+   <polygon points="0,0 87,0 87,58 0,58"/>
+  </object>
+  <object id="20" name="bin" x="301" y="820">
+   <polygon points="0,0 62,0 62,44 0,44"/>
+  </object>
+  <object id="21" name="open_box" x="325" y="660">
+   <polygon points="0,0 205,0 205,69 0,69"/>
+  </object>
+  <object id="22" name="box_e" x="552" y="835">
+   <polygon points="0,0 87,0 87,56 0,56"/>
+  </object>
+  <object id="23" name="boxes_f" x="654" y="740">
+   <polygon points="0,0 129,0 129,85 0,85"/>
+  </object>
+  <object id="24" name="box_g" x="798" y="790">
+   <polygon points="0,0 99,0 99,65 0,65"/>
+  </object>
  </objectgroup>
- <objectgroup id="3" name="tasks">
-  <object id="13" name="storage_inventory" type="task" x="530" y="500" width="140" height="80">
+ <objectgroup color="#facc15" id="3" name="tasks">
+  <object id="49" name="T24" type="task" x="589.052" y="705.332" width="60" height="60">
    <properties>
-    <property name="task_id" value="storage_inventory" />
-    <property name="type" value="solo" />
+    <property name="duration_sec" type="int" value="15"/>
+    <property name="minigame" value="search_boxes"/>
+    <property name="task_id" value="T24"/>
+    <property name="title" value="البحث عن صندوق الزينة"/>
+   </properties>
+  </object>
+  <object id="50" name="T25" type="task" x="220.687" y="348.897" width="60" height="60">
+   <properties>
+    <property name="duration_sec" type="int" value="12"/>
+    <property name="minigame" value="count_chairs"/>
+    <property name="task_id" value="T25"/>
+    <property name="title" value="جرد الكراسي"/>
    </properties>
   </object>
  </objectgroup>
- <objectgroup id="4" name="spawns">
-  <object id="14" name="from_entrance_hall" x="480" y="840">
-   <point />
+ <objectgroup id="4" name="spawns" visible="0">
+  <object id="47" name="from_entrance_hall" x="480" y="840">
+   <point/>
   </object>
  </objectgroup>
- <objectgroup id="5" name="portals">
-  <object id="15" name="to_entrance_hall" type="portal" x="418" y="896" width="124" height="40">
+ <objectgroup id="5" name="portals" visible="0">
+  <object id="48" name="to_entrance_hall" type="portal" x="418" y="896" width="124" height="40">
    <properties>
-    <property name="target_zone" value="entrance_hall" />
-    <property name="target_spawn" value="from_room6_storage" />
+    <property name="target_spawn" value="from_room6_storage"/>
+    <property name="target_zone" value="entrance_hall"/>
    </properties>
   </object>
  </objectgroup>
- <objectgroup id="6" name="occlusion"/>
+ <objectgroup id="6" name="occlusion" visible="0">
+  <object id="25" name="bottles" x="851" y="220">
+   <properties>
+    <property name="base_y" type="int" value="285"/>
+   </properties>
+   <polygon points="0,0 0,9 -1,10 -7,10 -7,64 18,64 18,10 12,10 11,9 11,0"/>
+  </object>
+  <object id="26" name="bottles_2" x="779" y="220">
+   <properties>
+    <property name="base_y" type="int" value="285"/>
+   </properties>
+   <polygon points="0,0 0,9 -1,10 -7,10 -7,64 18,64 18,10 12,10 11,9 11,0"/>
+  </object>
+  <object id="27" name="bottles_3" x="887" y="202">
+   <properties>
+    <property name="base_y" type="int" value="285"/>
+   </properties>
+   <polygon points="0,0 0,9 -1,10 -7,10 -7,64 18,64 18,10 12,10 11,9 11,0"/>
+  </object>
+  <object id="28" name="bottles_4" x="815" y="202">
+   <properties>
+    <property name="base_y" type="int" value="285"/>
+   </properties>
+   <polygon points="0,0 0,9 -1,10 -7,10 -7,64 18,64 18,10 12,10 11,9 11,0"/>
+  </object>
+  <object id="29" name="bottles_5" x="743" y="202">
+   <properties>
+    <property name="base_y" type="int" value="285"/>
+   </properties>
+   <polygon points="0,0 0,9 -1,10 -7,10 -7,64 18,64 18,10 12,10 11,9 11,0"/>
+  </object>
+  <object id="30" name="chairs_blue" x="78" y="270">
+   <properties>
+    <property name="base_y" type="int" value="435"/>
+   </properties>
+   <polygon points="0,0 0,146 3,147 3,164 11,164 11,147 12,146 29,146 30,147 30,164 38,164 38,147 41,146 41,0"/>
+  </object>
+  <object id="31" name="chairs_red" x="168" y="270">
+   <properties>
+    <property name="base_y" type="int" value="435"/>
+   </properties>
+   <polygon points="0,0 0,146 3,147 3,164 11,164 11,147 12,146 29,146 30,147 30,164 38,164 38,147 41,146 41,0"/>
+  </object>
+  <object id="32" name="tables_stacked_1" x="303" y="258">
+   <properties>
+    <property name="base_y" type="int" value="438"/>
+   </properties>
+   <polygon points="0,0 0,36 -1,37 -9,37 -9,149 -6,150 -6,179 2,179 2,150 3,149 167,149 168,150 168,179 176,179 176,150 179,149 179,37 171,37 170,36 170,0 159,0 159,36 158,37 12,37 11,36 11,0"/>
+  </object>
+  <object id="33" name="tables_stacked_2" x="555" y="279">
+   <properties>
+    <property name="base_y" type="int" value="441"/>
+   </properties>
+   <polygon points="0,0 0,56 -1,57 -9,57 -9,161 161,161 161,57 153,57 152,56 152,0 141,0 141,56 140,57 12,57 11,56 11,0"/>
+  </object>
+  <object id="34" name="ladder" x="552" y="441">
+   <properties>
+    <property name="base_y" type="int" value="641"/>
+   </properties>
+   <polygon points="0,0 0,21 -4,22 -4,199 5,199 5,168 6,167 73,167 74,168 74,199 83,199 83,22 80,21 80,0"/>
+  </object>
+  <object id="35" name="mop" x="874" y="297">
+   <properties>
+    <property name="base_y" type="int" value="489"/>
+   </properties>
+   <polygon points="0,0 -3,-1 -8,2 -65,145 -67,147 -106,147 -106,191 -26,191 -26,147 -54,147 -55,146 2,6"/>
+  </object>
+  <object id="36" name="bucket" x="885" y="388">
+   <properties>
+    <property name="base_y" type="int" value="502"/>
+   </properties>
+   <polygon points="0,0 -7,2 -16,7 -25,17 -30,29 -31,40 -29,42 -29,91 -24,101 -16,108 -1,113 11,113 22,110 29,106 34,101 39,91 39,83 38,82 38,44 41,40 41,34 38,23 35,17 26,7 14,1"/>
+  </object>
+  <object id="37" name="broom" x="911" y="488">
+   <properties>
+    <property name="base_y" type="int" value="693"/>
+   </properties>
+   <polygon points="0,0 -4,2 -6,7 -14,48 -18,62 -19,71 -21,76 -31,126 -35,140 -36,149 -38,151 -59,151 -59,156 -60,157 -65,157 -65,204 -3,204 -3,157 -8,157 -9,156 -9,151 -25,151 -26,146 5,7 4,2"/>
+  </object>
+  <object id="38" name="boxes_a" x="84" y="486">
+   <properties>
+    <property name="base_y" type="int" value="651"/>
+   </properties>
+   <polygon points="0,0 0,35 -1,36 -12,36 -12,164 86,164 86,36 75,36 74,35 74,0"/>
+  </object>
+  <object id="39" name="box_b" x="180" y="552">
+   <properties>
+    <property name="base_y" type="int" value="669"/>
+   </properties>
+   <polygon points="0,0 0,116 92,116 92,0"/>
+  </object>
+  <object id="40" name="box_c" x="66" y="684">
+   <properties>
+    <property name="base_y" type="int" value="837"/>
+   </properties>
+   <polygon points="0,0 0,152 122,152 122,0"/>
+  </object>
+  <object id="41" name="box_d" x="210" y="756">
+   <properties>
+    <property name="base_y" type="int" value="873"/>
+   </properties>
+   <polygon points="0,0 0,116 86,116 86,0"/>
+  </object>
+  <object id="42" name="bin" x="315" y="750">
+   <properties>
+    <property name="base_y" type="int" value="864"/>
+   </properties>
+   <polygon points="0,0 0,2 -2,4 -7,6 -12,10 -17,19 -17,25 -14,31 -14,96 -10,103 0,110 11,113 28,112 34,110 42,105 48,96 48,88 47,87 47,32 51,25 51,19 46,10 38,4 33,3 32,0"/>
+  </object>
+  <object id="43" name="open_box" x="325" y="565">
+   <properties>
+    <property name="base_y" type="int" value="730"/>
+   </properties>
+   <polygon points="0,0 0,102 39,108 42,110 30,148 40,148 41,149 41,164 164,164 164,149 165,148 175,148 163,110 167,108 205,102 205,0 163,30 43,30"/>
+  </object>
+  <object id="44" name="box_e" x="552" y="780">
+   <properties>
+    <property name="base_y" type="int" value="891"/>
+   </properties>
+   <polygon points="0,0 0,110 86,110 86,0"/>
+  </object>
+  <object id="45" name="boxes_f" x="690" y="618">
+   <properties>
+    <property name="base_y" type="int" value="825"/>
+   </properties>
+   <polygon points="0,0 0,26 -1,27 -12,27 -12,65 -13,66 -36,66 -36,206 92,206 92,0"/>
+  </object>
+  <object id="46" name="box_g" x="798" y="726">
+   <properties>
+    <property name="base_y" type="int" value="855"/>
+   </properties>
+   <polygon points="0,0 0,128 98,128 98,0"/>
+  </object>
+ </objectgroup>
+ <objectgroup color="#ef4444" id="7" name="sabotages">
+  <object id="51" name="S1" type="sabotage" x="165" y="700" width="60" height="60">
+   <properties>
+    <property name="kind" value="blackout"/>
+    <property name="sabotage_id" value="S1"/>
+    <property name="timer_sec" type="int" value="0"/>
+    <property name="title" value="قطع الكهرباء"/>
+   </properties>
+  </object>
+  <object id="52" name="S4" type="sabotage" x="165" y="760" width="60" height="60">
+   <properties>
+    <property name="kind" value="fire_print_room"/>
+    <property name="sabotage_id" value="S4"/>
+    <property name="timer_sec" type="int" value="60"/>
+    <property name="title" value="حريق غرفة الطباعة (مطفأة)"/>
+   </properties>
+  </object>
+ </objectgroup>
 </map>

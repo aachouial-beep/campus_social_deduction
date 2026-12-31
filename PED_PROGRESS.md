@@ -1,8 +1,9 @@
 # Campus Fest — PED Progress Checklist (Live Source of Truth)
 
-> **Last Updated:** 2026-12-29 21:33 (UTC+1)  
-> **Test Suite Status:** `.\venv\Scripts\python.exe -m pytest -q` → **`35 passed`**  
-> **Active Map Zones:** `38` `.tmx` zones in `assets/maps/zones/` (`exterior.tmx` & `full_map.png` removed; `back_corridor_building` merged into `back_corridor_building_merged.png`).  
+> **Last Updated:** 2026-12-31 19:22 (UTC+1)  
+> **Active Branch:** `map-cleanup-core-zones`  
+> **Test Suite Status:** `.\venv\Scripts\python.exe -m pytest -q` → **`45 passed in 93.20s`**  
+> **Active Map Zones:** `11` core `.tmx` zones (`28` tasks `T1`–`T28` mapped to `MiniGame` subclasses via `shared/task_catalog.py`, `4` sabotages `S1`–`S4` with exact timers `60s/45s/60s/60s`, repair minigames & live Pygame VFX).  
 > **Rule:** Update this file automatically after every completed task, bug fix, merge, or test run.
 
 ### Legend
@@ -19,7 +20,8 @@
 - [x] Headless XML map parser — `server/map_loader.py` (`WorldMap`, `ZoneData`, `Rect`, `Polygon`, `Portal`, `SpawnPoint`, `TaskZone`, `OcclusionShape`) using only `xml.etree.ElementTree`, zero `pygame`/socket deps.
 - [x] AABB/polygon collision & `is_ghost` sliding — `server/physics.py` (axis-separated X/Y AABB, ear-clipping + SAT MTV for polygons, sub-stepping, ghost wall bypass with strict zone boundary clamp).
 - [x] `exterior` zone removed — `assets/maps/zones/exterior.tmx` and `assets/maps/images/full_map.png` deleted; default zone switched to `entrance_hall` (`spawn_main`). *(Legacy `assets/maps/campus.tmx` still exists as unused fallback.)*
-- [~] Tiled `.tmx` maps (`portals`, `spawns`, `tasks`, `collisions`, `occlusion`) — all 38 zones parse cleanly with 0 broken portals and 0 spawn/wall/portal overlaps; all 38 include `<objectgroup name="occlusion"/>`. **Missing:** manual drawing of interior `occlusion` shapes in Tiled and final visual verification of room furniture/task props.
+- [x] Core map pruning (`map-cleanup-core-zones`) — deleted the 27 outer wing `.tmx` zones (NE/NW computer labs, SE/SW TD & amphi wings) and 7 exclusively-used PNGs; pruned dangling portals/spawns from `back_corridor_building.tmx` and recentered `client/campus_map_overlay.py` on the `11` surviving core zones (`11/11` reachable from `entrance_hall`).
+- [~] Tiled `.tmx` maps (`portals`, `spawns`, `tasks`, `collisions`, `occlusion`) — all 11 core zones parse cleanly with 0 broken portals and 0 spawn/wall/portal overlaps; all 11 include `<objectgroup name="occlusion"/>`. **Missing:** manual drawing of interior `occlusion` shapes in Tiled and final visual verification of room furniture/task props.
 - [x] Unit tests — `tests/test_map_and_physics.py`, `tests/test_game_state.py`, `tests/test_social_deduction.py`, `tests/test_tasks.py`, `tests/test_roles_and_sabotage.py`, `tests/test_occlusion.py`, `tests/test_security_and_edges.py`, `tests/test_network_smoke.py` (`35` passing tests).
 
 ### Phase 2 (J6–J10)
@@ -27,7 +29,7 @@
 - [x] 6 roles & 6-player Inspector rule — `assign_roles()` in `server/game_state.py` (`organisateur`, `president_club`, `photographe`, `saboteur`, `colporteur`, `inspecteur`); `inspecteur` excluded for `< 6` players and included at `>= 6`.
 - [x] Task progression & ghost tasks — `assign_tasks()`, `complete_task()` (proximity-checked for living players, allowed anywhere for ghosts, prevents double-completion), `get_task_progress()`, `get_task_progress_ratio()`.
 - [x] 45s sabotage countdown & repair — `trigger_sabotage()` (records `zone_id`, `x`, `y`), `tick_sabotage(dt)` (wired into `update(dt)`), `repair_sabotage(player_id)` (`blackout`, `fire_alarm`, `stolen_permit`).
-- [x] Anti-wallhack filtering — `get_snapshot_for_player()` / `get_state_for_player()` in `server/game_state.py` hides ghosts from living players, hides Saboteur identities from crew/neutral until ejection or `GAME_OVER`, filters `bodies` to viewer's `zone_id`, and returns only viewer's own `tasks`.
+- [x] Anti-wallhack filtering — `get_snapshot_for_player()` / `get_state_for_player()` in `server/game_state.py` hides ghosts from living players, hides Saboteur identities from  crew/neutral until ejection or `GAME_OVER`, filters `bodies` to viewer's `zone_id`, and returns only viewer's own `tasks`.
 - [x] 4 win conditions — `check_win_condition()` + `resolve_votes()` + `tick_sabotage()` cover: crew (all tasks done OR 0 Saboteurs alive), impostor (Saboteurs ≥ non-Saboteurs OR sabotage timer = 0), and neutral (`inspecteur` ejected after first free emergency).
 - [x] `server/combat_voting.py` — `compute_vote_tally()` (`president_club` weight = 2, tie/skip handling), `use_photographer_flash()` (30s cooldown, 2s `flashed_timer`, cone check), `use_gossip_fake_alert()` (2-alert quota).
 - [x] Action wiring — `server/logic_interface.py` (`GameStateLogic`) connects `KILL_ATTEMPT`, `REPORT_BODY`, `EMERGENCY_MEETING`, `CAST_VOTE`, `COMPLETE_TASK`, `USE_ABILITY` (`flash`, `fake_alert`, `ghost_teleport`), `TRIGGER_SABOTAGE`, `REPAIR_SABOTAGE`, `CHAT_MSG`.

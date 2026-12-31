@@ -24,34 +24,7 @@ EXPECTED_ZONES: set[str] = {
     "admin_office",
     "back_corridor_building",
     "cafeteria",
-    "classroom_amphi_se_1",
-    "classroom_amphi_se_2",
-    "classroom_amphi_sw_1",
-    "classroom_amphi_sw_2",
-    "classroom_amphi_sw_3",
-    "classroom_computer_lab_ne_1",
-    "classroom_computer_lab_ne_2",
-    "classroom_computer_lab_ne_3",
-    "classroom_computer_lab_ne_4",
-    "classroom_computer_lab_nw_1",
-    "classroom_computer_lab_nw_2",
-    "classroom_computer_lab_nw_3",
-    "classroom_computer_lab_nw_4",
-    "classroom_td_se_1",
-    "classroom_td_se_2",
-    "classroom_td_se_3",
-    "classroom_td_se_4",
-    "classroom_td_sw_1",
-    "classroom_td_sw_2",
-    "classroom_td_sw_3",
-    "classroom_td_sw_4",
     "corridor_1_entrance",
-    "corridor_2_classroom_east",
-    "corridor_2_classroom_west",
-    "corridor_3_computer_lab_east",
-    "corridor_3_computer_lab_west",
-    "courtyard_amphi",
-    "courtyard_amphi_2",
     "entrance_hall",
     "room1_gym",
     "room2_office",
@@ -85,9 +58,9 @@ def test_all_tmx_zones_parse_cleanly(world_map: WorldMap) -> None:
 
 
 def test_missing_or_empty_tasks_layer_is_handled(tmp_path: Path, world_map: WorldMap) -> None:
-    # Real corridor maps have empty tasks layers.
+    # Corridor now contains official tasks T1 and T2.
     corridor = world_map.get_zone("corridor_1_entrance")
-    assert corridor.tasks == []
+    assert {t.task_id for t in corridor.tasks} == {"T1", "T2"}
 
     # Completely missing <objectgroup name="tasks"> should also yield [].
     tmx_file = tmp_path / "minimal_zone.tmx"
@@ -236,3 +209,27 @@ def test_portal_transition_returns_destination_and_spawn(world_map: WorldMap) ->
     main_spawn = world_map.get_spawn("entrance_hall", "spawn_main")
     far_rect = player_rect_from_center(main_spawn.x, main_spawn.y)
     assert world_map.check_portal_transition("entrance_hall", far_rect) is None
+
+
+def test_portal_full_aabb_edges_and_polygon_portals(world_map: WorldMap) -> None:
+    # Every portal across all active zones must have a positive non-zero hitbox.
+    for zid, zone in world_map.zones.items():
+        for portal in zone.portals:
+            assert portal.rect.width > 0 and portal.rect.height > 0, (
+                f"{zid}.{portal.name} has zero-size rect: {portal.rect}"
+            )
+
+    hall = world_map.get_zone("entrance_hall")
+    corridor_portal = next(p for p in hall.portals if p.target_zone == "back_corridor_building")
+    expected_spawn = world_map.get_spawn("back_corridor_building", corridor_portal.target_spawn)
+    pr = corridor_portal.rect
+    cy = pr.y + pr.height * 0.5
+
+    # Left edge, right edge, and center must all trigger immediately.
+    for test_x in (pr.left + 1.0, pr.right - 1.0, pr.center[0]):
+        rect = player_rect_from_center(test_x, cy)
+        assert world_map.check_portal_transition("entrance_hall", rect) == (
+            "back_corridor_building",
+            expected_spawn.x,
+            expected_spawn.y,
+        )

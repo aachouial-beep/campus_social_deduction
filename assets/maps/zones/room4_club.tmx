@@ -1,38 +1,169 @@
-<?xml version='1.0' encoding='utf-8'?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="40" height="40" tilewidth="24" tileheight="24" infinite="0" nextlayerid="7" nextobjectid="500">
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="40" height="40" tilewidth="24" tileheight="24" infinite="0" nextlayerid="7" nextobjectid="34">
  <imagelayer id="1" name="room4_club">
-  <image source="../images/room4_club.png" width="960" height="960" />
+  <image source="../images/room4_club.png" width="960" height="960"/>
  </imagelayer>
- <objectgroup id="2" name="collisions">
-  <object id="1" name="wall_top" x="0" y="0" width="960" height="168" />
-  <object id="2" name="wall_bot" x="0" y="936" width="960" height="24" />
-  <object id="3" name="wall_left" x="0" y="168" width="24" height="768" />
-  <object id="4" name="wall_right" x="936" y="168" width="24" height="768" />
-  <object id="5" name="bench_nw" x="72" y="268" width="352" height="178" />
-  <object id="6" name="bench_ne" x="542" y="268" width="352" height="178" />
-  <object id="7" name="bench_sw" x="72" y="600" width="352" height="186" />
-  <object id="8" name="bench_se" x="542" y="540" width="352" height="246" />
+ <objectgroup id="2" name="collisions" visible="0">
+  <object id="1" name="wall_top" x="0" y="0">
+   <polygon points="0,0 960,0 960,168 0,168"/>
+  </object>
+  <object id="2" name="wall_bot" x="0" y="936">
+   <polygon points="0,0 960,0 960,24 0,24"/>
+  </object>
+  <object id="3" name="wall_left" x="0" y="168">
+   <polygon points="0,0 24,0 24,768 0,768"/>
+  </object>
+  <object id="4" name="wall_right" x="936" y="168">
+   <polygon points="0,0 24,0 24,768 0,768"/>
+  </object>
+  <object id="5" name="table_tl" x="72" y="320">
+   <polygon points="0,0 351,0 351,130 0,130"/>
+  </object>
+  <object id="6" name="table_tr" x="540" y="320">
+   <polygon points="0,0 351,0 351,130 0,130"/>
+  </object>
+  <object id="7" name="table_bl" x="72" y="650">
+   <polygon points="0,0 351,0 351,142 0,142"/>
+  </object>
+  <object id="8" name="table_br" x="540" y="650">
+   <polygon points="0,0 351,0 351,142 0,142"/>
+  </object>
+  <object id="9" name="stool_red_1" x="137" y="486">
+   <polygon points="0,0 36,0 36,27 0,27"/>
+  </object>
+  <object id="10" name="stool_blue_1" x="137" y="834">
+   <polygon points="0,0 36,0 36,27 0,27"/>
+  </object>
+  <object id="11" name="stool_red_2" x="299" y="486">
+   <polygon points="0,0 36,0 36,27 0,27"/>
+  </object>
+  <object id="12" name="stool_blue_2" x="299" y="834">
+   <polygon points="0,0 36,0 36,27 0,27"/>
+  </object>
+  <object id="13" name="stool_red_3" x="605" y="486">
+   <polygon points="0,0 36,0 36,27 0,27"/>
+  </object>
+  <object id="14" name="stool_blue_3" x="605" y="834">
+   <polygon points="0,0 36,0 36,27 0,27"/>
+  </object>
+  <object id="15" name="stool_red_4" x="767" y="486">
+   <polygon points="0,0 36,0 36,27 0,27"/>
+  </object>
+  <object id="16" name="stool_blue_4" x="767" y="834">
+   <polygon points="0,0 36,0 36,27 0,27"/>
+  </object>
  </objectgroup>
- <objectgroup id="3" name="tasks">
-  <object id="9" name="club_drone_repair" type="task" x="390" y="480" width="180" height="84">
+ <objectgroup color="#facc15" id="3" name="tasks">
+  <object id="31" name="T19" type="task" x="217" y="440" width="60" height="60">
    <properties>
-    <property name="task_id" value="club_drone_repair" />
-    <property name="type" value="coop" />
+    <property name="duration_sec" type="int" value="10"/>
+    <property name="minigame" value="drone_calibrate"/>
+    <property name="task_id" value="T19"/>
+    <property name="title" value="معايرة طائرة التصوير"/>
+   </properties>
+  </object>
+  <object id="32" name="T20" type="task" x="675" y="440" width="60" height="60">
+   <properties>
+    <property name="duration_sec" type="int" value="10"/>
+    <property name="minigame" value="wiring"/>
+    <property name="task_id" value="T20"/>
+    <property name="title" value="توصيل أسلاك الإضاءة"/>
+   </properties>
+  </object>
+  <object id="33" name="T21" type="task" x="675" y="790" width="60" height="60">
+   <properties>
+    <property name="duration_sec" type="int" value="20"/>
+    <property name="minigame" value="print_trophy"/>
+    <property name="task_id" value="T21"/>
+    <property name="title" value="طباعة كأس المسابقة"/>
    </properties>
   </object>
  </objectgroup>
- <objectgroup id="4" name="spawns">
-  <object id="10" name="from_corridor_1_entrance" x="480" y="838">
-   <point />
+ <objectgroup id="4" name="spawns" visible="0">
+  <object id="29" name="from_corridor_1_entrance" x="480" y="838">
+   <point/>
   </object>
  </objectgroup>
- <objectgroup id="5" name="portals">
-  <object id="11" name="to_corridor_1_entrance" type="portal" x="418" y="896" width="124" height="40">
+ <objectgroup id="5" name="portals" visible="0">
+  <object id="30" name="to_corridor_1_entrance" type="portal" x="418" y="896" width="124" height="40">
    <properties>
-    <property name="target_zone" value="corridor_1_entrance" />
-    <property name="target_spawn" value="from_room4_club" />
+    <property name="target_spawn" value="from_room4_club"/>
+    <property name="target_zone" value="corridor_1_entrance"/>
    </properties>
   </object>
  </objectgroup>
- <objectgroup id="6" name="occlusion"/>
+ <objectgroup id="6" name="occlusion" visible="0">
+  <object id="17" name="table_tl" x="72" y="273">
+   <properties>
+    <property name="base_y" type="int" value="450"/>
+   </properties>
+   <polygon points="0,0 0,146 3,147 3,176 11,176 11,147 12,146 338,146 339,147 339,176 347,176 347,147 350,146 350,0 152,0 148,-5 142,-9 132,-12 118,-12 108,-9 103,-6 98,0 74,0 70,-5 64,-9 54,-12 40,-12 30,-9 25,-6 20,0"/>
+  </object>
+  <object id="18" name="table_tr" x="894" y="259">
+   <properties>
+    <property name="base_y" type="int" value="450"/>
+   </properties>
+   <polygon points="0,0 -4,-2 -7,-1 -9,1 -14,14 -57,14 -58,13 -58,-25 -150,-25 -150,13 -151,14 -270,14 -271,13 -271,8 -324,8 -324,13 -325,14 -354,14 -354,160 -351,161 -351,190 -343,190 -343,161 -342,160 -16,160 -15,161 -15,190 -7,190 -7,161 -4,160 -4,17 1,5"/>
+  </object>
+  <object id="19" name="table_bl" x="422" y="603">
+   <properties>
+    <property name="base_y" type="int" value="792"/>
+   </properties>
+   <polygon points="0,0 -43,0 -44,-1 -36,-20 -57,0 -350,0 -350,158 -347,159 -347,188 -339,188 -339,159 -338,158 -12,158 -11,159 -11,188 -3,188 -3,159 0,158"/>
+  </object>
+  <object id="20" name="table_br" x="564" y="525">
+   <properties>
+    <property name="base_y" type="int" value="792"/>
+   </properties>
+   <polygon points="0,0 0,26 4,27 4,77 3,78 -24,78 -24,236 -21,237 -21,266 -13,266 -13,237 -12,236 314,236 315,237 315,266 323,266 323,237 326,236 326,78 101,78 100,77 100,27 104,26 104,0"/>
+  </object>
+  <object id="21" name="stool_red_1" x="144" y="449">
+   <properties>
+    <property name="base_y" type="int" value="513"/>
+   </properties>
+   <polygon points="0,0 -11,7 -14,12 -14,33 -10,37 -8,37 -4,40 -4,63 0,63 0,41 1,40 3,41 18,41 19,40 20,41 20,63 24,63 24,40 30,38 36,33 36,12 30,4 22,0 17,0 16,-1"/>
+  </object>
+  <object id="22" name="stool_blue_1" x="144" y="797">
+   <properties>
+    <property name="base_y" type="int" value="861"/>
+   </properties>
+   <polygon points="0,0 -11,7 -14,12 -14,33 -10,37 -8,37 -4,40 -4,63 0,63 0,41 1,40 3,41 18,41 19,40 20,41 20,63 24,63 24,40 30,38 36,33 36,12 30,4 22,0 17,0 16,-1"/>
+  </object>
+  <object id="23" name="stool_red_2" x="306" y="449">
+   <properties>
+    <property name="base_y" type="int" value="513"/>
+   </properties>
+   <polygon points="0,0 -11,7 -14,12 -14,33 -10,37 -8,37 -4,40 -4,63 0,63 0,41 1,40 3,41 18,41 19,40 20,41 20,63 24,63 24,40 30,38 36,33 36,12 30,4 22,0 17,0 16,-1"/>
+  </object>
+  <object id="24" name="stool_blue_2" x="306" y="797">
+   <properties>
+    <property name="base_y" type="int" value="861"/>
+   </properties>
+   <polygon points="0,0 -11,7 -14,12 -14,33 -10,37 -8,37 -4,40 -4,63 0,63 0,41 1,40 3,41 18,41 19,40 20,41 20,63 24,63 24,40 30,38 36,33 36,12 30,4 22,0 17,0 16,-1"/>
+  </object>
+  <object id="25" name="stool_red_3" x="612" y="449">
+   <properties>
+    <property name="base_y" type="int" value="513"/>
+   </properties>
+   <polygon points="0,0 -11,7 -14,12 -14,33 -10,37 -8,37 -4,40 -4,63 0,63 0,41 1,40 3,41 18,41 19,40 20,41 20,63 24,63 24,40 30,38 36,33 36,12 30,4 22,0 17,0 16,-1"/>
+  </object>
+  <object id="26" name="stool_blue_3" x="612" y="797">
+   <properties>
+    <property name="base_y" type="int" value="861"/>
+   </properties>
+   <polygon points="0,0 -11,7 -14,12 -14,33 -10,37 -8,37 -4,40 -4,63 0,63 0,41 1,40 3,41 18,41 19,40 20,41 20,63 24,63 24,40 30,38 36,33 36,12 30,4 22,0 17,0 16,-1"/>
+  </object>
+  <object id="27" name="stool_red_4" x="774" y="449">
+   <properties>
+    <property name="base_y" type="int" value="513"/>
+   </properties>
+   <polygon points="0,0 -11,7 -14,12 -14,33 -10,37 -8,37 -4,40 -4,63 0,63 0,41 1,40 3,41 18,41 19,40 20,41 20,63 24,63 24,40 30,38 36,33 36,12 30,4 22,0 17,0 16,-1"/>
+  </object>
+  <object id="28" name="stool_blue_4" x="774" y="797">
+   <properties>
+    <property name="base_y" type="int" value="861"/>
+   </properties>
+   <polygon points="0,0 -11,7 -14,12 -14,33 -10,37 -8,37 -4,40 -4,63 0,63 0,41 1,40 3,41 18,41 19,40 20,41 20,63 24,63 24,40 30,38 36,33 36,12 30,4 22,0 17,0 16,-1"/>
+  </object>
+ </objectgroup>
 </map>

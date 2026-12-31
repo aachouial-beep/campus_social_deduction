@@ -1,42 +1,161 @@
-<?xml version='1.0' encoding='utf-8'?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="40" height="40" tilewidth="24" tileheight="24" infinite="0" nextlayerid="7" nextobjectid="500">
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="40" height="40" tilewidth="24" tileheight="24" infinite="0" nextlayerid="8" nextobjectid="32">
  <imagelayer id="1" name="room1_gym">
-  <image source="../images/room1_gym.png" width="960" height="960" />
+  <image source="../images/room1_gym.png" width="960" height="960"/>
  </imagelayer>
- <objectgroup id="2" name="collisions">
-  <object id="1" name="wall_top" x="0" y="0" width="960" height="168" />
-  <object id="2" name="wall_bot" x="0" y="936" width="960" height="24" />
-  <object id="3" name="wall_left" x="0" y="168" width="24" height="768" />
-  <object id="4" name="wall_right" x="936" y="168" width="24" height="768" />
-  <object id="5" name="treadmill_1" x="66" y="168" width="82" height="224" />
-  <object id="6" name="treadmill_2" x="174" y="168" width="82" height="224" />
-  <object id="7" name="cable_machine" x="748" y="118" width="152" height="268" />
-  <object id="8" name="bench_press" x="82" y="412" width="260" height="210" />
-  <object id="9" name="exercise_bike" x="362" y="456" width="150" height="162" />
-  <object id="10" name="dumbbell_rack" x="588" y="398" width="304" height="122" />
-  <object id="11" name="ball_rack" x="58" y="706" width="214" height="96" />
-  <object id="12" name="jersey_rack" x="614" y="758" width="292" height="130" />
+ <objectgroup id="2" name="collisions" visible="0">
+  <object id="1" name="wall_top" x="0" y="0">
+   <polygon points="0,0 960,0 960,168 0,168"/>
+  </object>
+  <object id="2" name="wall_bot" x="0" y="936">
+   <polygon points="0,0 960,0 960,24 0,24"/>
+  </object>
+  <object id="3" name="wall_left" x="0" y="168">
+   <polygon points="0,0 24,0 24,768 0,768"/>
+  </object>
+  <object id="4" name="wall_right" x="936" y="168">
+   <polygon points="0,0 24,0 24,768 0,768"/>
+  </object>
+  <object id="5" name="treadmill_1" x="72" y="168">
+   <polygon points="0,0 81,0 81,213 0,213"/>
+  </object>
+  <object id="6" name="treadmill_2" x="180" y="168">
+   <polygon points="0,0 81,0 81,213 0,213"/>
+  </object>
+  <object id="7" name="multi_gym" x="738" y="168">
+   <polygon points="0,0 174,0 174,185 0,185"/>
+  </object>
+  <object id="8" name="bench_press" x="84" y="450">
+   <polygon points="0,0 252,0 252,168 0,168"/>
+  </object>
+  <object id="9" name="exercise_bike" x="367" y="550">
+   <polygon points="0,0 146,0 146,41 0,41"/>
+  </object>
+  <object id="10" name="dumbbell_rack" x="594" y="450">
+   <polygon points="0,0 297,0 297,63 0,63"/>
+  </object>
+  <object id="11" name="ball_crate" x="60" y="740">
+   <polygon points="0,0 225,0 225,55 0,55"/>
+  </object>
+  <object id="12" name="mat_rolls" x="336" y="683">
+   <polygon points="0,0 175,0 175,46 0,46"/>
+  </object>
+  <object id="13" name="gym_ball" x="395" y="785">
+   <polygon points="0,0 -6,11 -23,19 -45,22 -67,19 -84,11 -90,0 -84,-11 -67,-19 -45,-22 -23,-19 -6,-11"/>
+  </object>
+  <object id="14" name="basketball" x="476" y="838">
+   <polygon points="0,0 -3,5 -12,9 -24,10 -36,9 -45,5 -48,0 -45,-5 -36,-9 -24,-10 -12,-9 -3,-5"/>
+  </object>
+  <object id="15" name="football" x="323" y="890">
+   <polygon points="0,0 -3,4 -11,8 -22,9 -33,8 -41,4 -44,0 -41,-4 -33,-8 -22,-9 -11,-8 -3,-4"/>
+  </object>
+  <object id="16" name="shirt_table" x="606" y="810">
+   <polygon points="0,0 297,0 297,78 0,78"/>
+  </object>
  </objectgroup>
- <objectgroup id="3" name="tasks">
-  <object id="13" name="gym_workout_check" type="task" x="360" y="660" width="160" height="80">
+ <objectgroup color="#facc15" id="3" name="tasks">
+  <object id="28" name="T11" type="task" x="715.205" y="836.448" width="60" height="60">
    <properties>
-    <property name="task_id" value="gym_workout_check" />
-    <property name="type" value="solo" />
+    <property name="duration_sec" type="int" value="15"/>
+    <property name="minigame" value="sort_jerseys"/>
+    <property name="task_id" value="T11"/>
+    <property name="title" value="توزيع قمصان الفرق"/>
+   </properties>
+  </object>
+  <object id="29" name="T12" type="task" x="140" y="795" width="60" height="60">
+   <properties>
+    <property name="duration_sec" type="int" value="20"/>
+    <property name="minigame" value="shoot_balls"/>
+    <property name="task_id" value="T12"/>
+    <property name="title" value="جمع كرات المسابقة"/>
+   </properties>
+  </object>
+  <object id="30" name="T13" type="task" x="232.75" y="269.717" width="60" height="60">
+   <properties>
+    <property name="duration_sec" type="int" value="10"/>
+    <property name="minigame" value="warmup_meter"/>
+    <property name="task_id" value="T13"/>
+    <property name="title" value="إحماء متسابقي الجري"/>
    </properties>
   </object>
  </objectgroup>
- <objectgroup id="4" name="spawns">
-  <object id="14" name="from_corridor_1_entrance" x="480" y="840">
-   <point />
+ <objectgroup id="4" name="spawns" visible="0">
+  <object id="26" name="from_corridor_1_entrance" x="519.558" y="844.795">
+   <point/>
   </object>
  </objectgroup>
- <objectgroup id="5" name="portals">
-  <object id="15" name="to_corridor_1_entrance" type="portal" x="418" y="896" width="124" height="40">
+ <objectgroup id="5" name="portals" visible="0">
+  <object id="27" name="to_corridor_1_entrance" type="portal" x="419.199" y="894.801" width="124" height="40">
    <properties>
-    <property name="target_zone" value="corridor_1_entrance" />
-    <property name="target_spawn" value="from_room1_gym" />
+    <property name="target_spawn" value="from_room1_gym"/>
+    <property name="target_zone" value="corridor_1_entrance"/>
    </properties>
   </object>
  </objectgroup>
- <objectgroup id="6" name="occlusion"/>
+ <objectgroup id="6" name="occlusion" visible="0">
+  <object id="17" name="bench_press" x="177" y="450">
+   <properties>
+    <property name="base_y" type="int" value="618"/>
+   </properties>
+   <polygon points="0,0 0,146 5,146 6,147 6,167 14,167 14,147 15,146 47,146 48,147 48,167 56,167 56,147 57,146 62,146 62,0"/>
+  </object>
+  <object id="18" name="bench_press_2" x="70" y="400">
+   <properties>
+    <property name="base_y" type="int" value="618"/>
+   </properties>
+   <polygon points="0,0 0,6 13,6 14,7 14,49 28,49 28,7 29,6 32,7 32,40 46,40 46,7 47,6 63,6 64,7 64,70 63,71 56,71 56,106 85,106 85,71 74,71 73,70 73,7 74,6 195,6 196,7 196,70 195,71 188,71 188,106 217,106 217,71 206,71 205,70 205,7 206,6 229,6 230,7 230,40 244,40 244,7 247,6 248,7 248,49 262,49 262,7 263,6 276,6 276,0 263,0 262,-1 262,-43 248,-43 248,-1 247,0 244,-1 244,-34 230,-34 230,-1 229,0 47,0 46,-1 46,-34 32,-34 32,-1 29,0 28,-1 28,-43 14,-43 14,-1 13,0"/>
+  </object>
+  <object id="19" name="exercise_bike" x="387" y="436">
+   <properties>
+    <property name="base_y" type="int" value="591"/>
+   </properties>
+   <polygon points="0,0 0,41 -1,42 0,43 0,55 6,55 11,64 0,76 -5,88 -5,96 -6,97 -3,112 0,118 5,124 4,125 -21,125 -21,154 125,154 125,125 111,125 110,124 87,57 84,51 85,49 104,49 104,14 57,14 57,49 66,49 67,50 57,63 44,57 36,57 35,56 25,58 21,57 9,38 9,0"/>
+  </object>
+  <object id="20" name="dumbbell_rack" x="594" y="390">
+   <properties>
+    <property name="base_y" type="int" value="513"/>
+   </properties>
+   <polygon points="0,0 0,122 14,122 14,114 15,113 281,113 282,114 282,122 296,122 296,0 282,0 281,-3 264,-3 264,11 263,12 243,12 242,11 242,-3 225,-3 225,11 224,12 213,12 212,11 212,-3 195,-3 195,11 194,12 174,12 173,11 173,-3 156,-3 156,11 155,12 144,12 143,11 143,-3 126,-3 126,11 125,12 105,12 104,11 104,-3 87,-3 87,11 86,12 75,12 74,11 74,-3 57,-3 57,11 56,12 36,12 35,11 35,-3 18,-3 18,11 17,12 14,11 14,0"/>
+  </object>
+  <object id="21" name="ball_crate" x="60" y="717">
+   <properties>
+    <property name="base_y" type="int" value="795"/>
+   </properties>
+   <polygon points="0,0 0,77 224,77 224,0 213,0 211,-2 211,-8 208,-16 199,-26 194,-29 181,-32 180,-31 174,-31 166,-28 154,-16 151,-8 151,-2 149,0 144,0 142,-2 142,-8 139,-16 130,-26 119,-31 113,-31 112,-32 111,-31 105,-31 97,-28 87,-19 82,-8 82,-2 80,0 75,0 73,-2 73,-8 70,-16 61,-26 50,-31 44,-31 43,-32 42,-31 36,-31 28,-28 18,-19 13,-8 13,-2 11,0"/>
+  </object>
+  <object id="22" name="gym_ball" x="349" y="703">
+   <properties>
+    <property name="base_y" type="int" value="808"/>
+   </properties>
+   <polygon points="0,0 -1,1 -10,1 -20,4 -33,12 -40,19 -48,32 -51,42 -51,51 -52,52 -51,53 -51,62 -48,72 -40,85 -33,92 -20,100 -10,103 -1,103 0,104 1,103 10,103 20,100 33,92 40,85 48,72 51,62 51,53 52,52 51,51 51,42 48,32 40,19 33,12 20,4 10,1 1,1"/>
+  </object>
+  <object id="23" name="basketball" x="451" y="793">
+   <properties>
+    <property name="base_y" type="int" value="850"/>
+   </properties>
+   <polygon points="0,0 -10,2 -17,6 -24,14 -27,21 -27,27 -28,28 -26,38 -22,45 -14,52 -7,55 -1,55 0,56 10,54 17,50 24,42 27,35 27,29 28,28 26,18 22,11 14,4 7,1 1,1"/>
+  </object>
+  <object id="24" name="football" x="301" y="846">
+   <properties>
+    <property name="base_y" type="int" value="897"/>
+   </properties>
+   <polygon points="0,0 -1,1 -7,1 -15,5 -20,10 -24,18 -24,24 -25,25 -24,26 -24,32 -20,40 -15,45 -7,49 -1,49 0,50 1,49 7,49 15,45 20,40 24,32 24,26 25,25 24,24 24,18 20,10 15,5 7,1 1,1"/>
+  </object>
+  <object id="25" name="shirt_table" x="606" y="759">
+   <properties>
+    <property name="base_y" type="int" value="888"/>
+   </properties>
+   <polygon points="0,0 0,95 3,96 3,128 11,128 11,96 12,95 284,95 285,96 285,128 293,128 293,96 296,95 296,0 273,0 272,-1 272,-18 204,-18 204,-1 203,0 180,0 179,-1 179,-18 111,-18 111,-1 110,0 87,0 86,-1 86,-18 18,-18 18,-1 17,0"/>
+  </object>
+ </objectgroup>
+ <objectgroup color="#ef4444" id="7" name="sabotages">
+  <object id="31" name="S2" type="sabotage" x="170" y="470" width="60" height="60">
+   <properties>
+    <property name="kind" value="toxic_gas"/>
+    <property name="sabotage_id" value="S2"/>
+    <property name="timer_sec" type="int" value="45"/>
+    <property name="title" value="نشر الغاز السام (2)"/>
+   </properties>
+  </object>
+ </objectgroup>
 </map>

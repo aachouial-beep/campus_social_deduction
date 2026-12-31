@@ -29,6 +29,10 @@ def step_lobby(lobby: Lobby, dt: float, now: float):
                 if kind == p.START_GAME:
                     if conn.pid == lobby.host:
                         lobby.dispatch(logic.start_game(conn.pid))
+                elif kind == p.SET_LOBBY_CONFIG:
+                    if conn.pid == lobby.host:
+                        logic.set_saboteur_count(msg["saboteur_count"])
+                        lobby.announce()
                 elif kind == p.SET_READY:
                     lobby.ready[conn.pid] = bool(msg["ready"])
                     lobby.announce()

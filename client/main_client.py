@@ -13,6 +13,8 @@ from client.minigames import (
     TicketPrinterMinigame,
     ProjectorMinigame,
     WiringMinigame,
+    create_sabotage_minigame,
+    create_task_minigame,
 )
 from client.ui_voting import VotingUI
 from client.characters_viewer import CharactersViewer
@@ -345,6 +347,11 @@ class CampusFestClient:
         self.selected_color_idx = 0
         self.menu_status = ""
         self.local_ready = False
+        self.host_id = None
+        self.saboteur_count = 1
+        self.sabotage_cooldown = 0.0
+        self.sabotage_btn_rects = {}
+        self.tasks_hidden = False
         self.lobby_host_id = None
 
         # Timers effets / test offline
@@ -394,6 +401,31 @@ class CampusFestClient:
         self.settings_ui.dragging_key = None
         self._return_to_settings = False
         self.map_overlay.is_open = False
+
+    def _complete_active_minigame(self):
+        """Send REPAIR_SABOTAGE for S1-S4 repairs, or COMPLETE_TASK for regular tasks."""
+        mg = self.active_minigame
+        if mg is None:
+            return
+        tid = str(getattr(mg, "task_id", ""))
+        if tid in ("S1", "S2", "S3", "S4"):
+            if self.network is not None and not self.offline_test:
+                step = None
+                if tid == "S4":
+                    active_sab = self.game_state.get("active_sabotage") or {}
+                    step = "extinguish" if active_sab.get("has_extinguisher") else "pickup"
+                self.network.send(p.make(p.REPAIR_SABOTAGE, sabotage_id=tid, step=step))
+            else:
+                self.game_state["active_sabotage"] = None
+                self.game_state["sabotage_timer"] = None
+                self.game_state["sabotage_kind"] = None
+                self.game_state["sabotage_zone"] = None
+                self.game_state["blackout"] = False
+            self.sounds.play("task_ok", cooldown_ms=500)
+        else:
+            self.outgoing_queue.put({"type": "COMPLETE_TASK", "task_id": tid})
+            self.sounds.play("task_ok", cooldown_ms=500)
+        self.active_minigame = None
 
     def _start_meeting_local(self, caller, reason):
         self.app_state = "MEETING"
@@ -481,6 +513,9 @@ class CampusFestClient:
         elif mtype == p.LOBBY_UPDATE:
             prev_count = len(self.game_state.get("players", {}))
             self.lobby_host_id = msg.get("host")
+            self.host_id = self.lobby_host_id
+            if "saboteur_count" in msg:
+                self.saboteur_count = int(msg["saboteur_count"])
             players_dict = {}
             for pl in msg.get("players", []):
                 pid = pl["id"]
@@ -550,17 +585,34 @@ class CampusFestClient:
                 self.game_state["bodies"] = msg["bodies"]
             if "tasks" in msg:
                 self.game_state["tasks"] = msg["tasks"]
+            if "sabotage_cooldown" in msg:
+                self.sabotage_cooldown = float(msg["sabotage_cooldown"] or 0.0)
             if "task_progress" in msg and isinstance(msg["task_progress"], dict):
+                self.tasks_hidden = bool(msg["task_progress"].get("hidden", False))
                 self.game_state["progress"] = msg["task_progress"].get("ratio", 0.0)
             elif "progress" in msg:
                 self.game_state["progress"] = msg["progress"]
 
-            sab = msg.get("sabotage")
+            sab = msg.get("active_sabotage") or msg.get("sabotage")
             if isinstance(sab, dict):
+                self.game_state["active_sabotage"] = sab
                 self.game_state["sabotage_timer"] = sab.get("timer")
+                self.game_state["sabotage_zone"] = sab.get("zone_id")
+                self.game_state["sabotage_kind"] = sab.get("kind")
+                base_title = sab.get("title", "")
+                if sab.get("kind") == "toxic_gas":
+                    done_v = len(sab.get("repaired_zones", []))
+                    base_title = f"{base_title} ({done_v}/2)"
+                self.game_state["sabotage_title"] = base_title
+                self.game_state["sabotage_location"] = sab.get("location_label", "")
                 self.game_state["blackout"] = sab.get("kind") == "blackout"
-            elif "sabotage" in msg:
+            elif "active_sabotage" in msg or "sabotage" in msg:
+                self.game_state["active_sabotage"] = None
                 self.game_state["sabotage_timer"] = None
+                self.game_state["sabotage_zone"] = None
+                self.game_state["sabotage_kind"] = None
+                self.game_state["sabotage_title"] = ""
+                self.game_state["sabotage_location"] = ""
                 self.game_state["blackout"] = False
 
             if self.network is not None and self.network.ping_ms is not None:
@@ -842,15 +894,40 @@ class CampusFestClient:
                 pygame.draw.circle(self.screen, (255, 255, 255), (cx, cy), 31, 3)
             self.color_circles.append((cx, cy, idx))
 
+        # Saboteur count selector (- / +), visible to all, editable only by Host
+        is_host = self.offline_test or (self.host_id is not None and self.local_player_id == self.host_id)
+        sab_row = pygame.Rect(right.x + 32, right.y + 190, 302, 38)
+        pygame.draw.rect(self.screen, (42, 50, 70), sab_row, border_radius=8)
+        sab_lbl = self.bold_font.render(f"Saboteurs : {self.saboteur_count}", True, (245, 220, 110))
+        self.screen.blit(sab_lbl, (sab_row.x + 14, sab_row.y + 9))
+        self.btn_sab_minus = pygame.Rect(sab_row.right - 82, sab_row.y + 5, 34, 28) if is_host else None
+        self.btn_sab_plus = pygame.Rect(sab_row.right - 40, sab_row.y + 5, 34, 28) if is_host else None
+        if is_host:
+            pygame.draw.rect(self.screen, (75, 88, 120), self.btn_sab_minus, border_radius=5)
+            pygame.draw.rect(self.screen, (75, 88, 120), self.btn_sab_plus, border_radius=5)
+            m_s = self.bold_font.render("-", True, (255, 255, 255))
+            p_s = self.bold_font.render("+", True, (255, 255, 255))
+            self.screen.blit(m_s, (self.btn_sab_minus.centerx - m_s.get_width() // 2, self.btn_sab_minus.centery - m_s.get_height() // 2))
+            self.screen.blit(p_s, (self.btn_sab_plus.centerx - p_s.get_width() // 2, self.btn_sab_plus.centery - p_s.get_height() // 2))
+
         self.btn_ready = pygame.Rect(right.x + 32, right.y + 240, 302, 44)
-        self.btn_launch = pygame.Rect(right.x + 32, right.y + 298, 302, 48)
+        self.btn_launch = pygame.Rect(right.x + 32, right.y + 298, 302, 48) if is_host else None
         self.btn_back = pygame.Rect(right.x + 32, right.y + 360, 302, 40)
 
         pygame.draw.rect(self.screen, (60, 120, 195), self.btn_ready, border_radius=8)
-        pygame.draw.rect(self.screen, (48, 165, 98), self.btn_launch, border_radius=8)
+        if is_host:
+            pygame.draw.rect(self.screen, (48, 165, 98), self.btn_launch, border_radius=8)
+        else:
+            wait_box = pygame.Rect(right.x + 32, right.y + 298, 302, 48)
+            pygame.draw.rect(self.screen, (42, 48, 66), wait_box, border_radius=8)
+            w_txt = self.font.render("En attente de l'hôte...", True, (185, 198, 220))
+            self.screen.blit(w_txt, (wait_box.centerx - w_txt.get_width() // 2, wait_box.centery - w_txt.get_height() // 2))
         pygame.draw.rect(self.screen, (95, 70, 82), self.btn_back, border_radius=8)
 
-        for rect, label in ((self.btn_ready, "Basculer Prêt / Attente"), (self.btn_launch, "Lancer la partie"), (self.btn_back, "Retour Menu")):
+        btn_list = [(self.btn_ready, "Basculer Prêt / Attente"), (self.btn_back, "Retour Menu")]
+        if is_host:
+            btn_list.insert(1, (self.btn_launch, "Lancer la partie"))
+        for rect, label in btn_list:
             surf = self.bold_font.render(label, True, (255, 255, 255))
             self.screen.blit(surf, (rect.centerx - surf.get_width() // 2, rect.centery - surf.get_height() // 2))
 
@@ -1024,14 +1101,28 @@ class CampusFestClient:
                                 if self.network is not None and not self.offline_test:
                                     self.network.send(p.make(p.SET_COLOR, color_idx=idx))
                                 self.sounds.play("ui_click", volume=0.6)
-                        if hasattr(self, "btn_ready") and self.btn_ready.collidepoint(event.pos):
+                        if getattr(self, "btn_sab_minus", None) and self.btn_sab_minus.collidepoint(event.pos):
+                            new_val = max(1, self.saboteur_count - 1)
+                            if self.network is not None and not self.offline_test:
+                                self.network.send(p.make(p.SET_LOBBY_CONFIG, saboteur_count=new_val))
+                            else:
+                                self.saboteur_count = new_val
+                            self.sounds.play("ui_click", volume=0.6)
+                        elif getattr(self, "btn_sab_plus", None) and self.btn_sab_plus.collidepoint(event.pos):
+                            new_val = min(3, self.saboteur_count + 1)
+                            if self.network is not None and not self.offline_test:
+                                self.network.send(p.make(p.SET_LOBBY_CONFIG, saboteur_count=new_val))
+                            else:
+                                self.saboteur_count = new_val
+                            self.sounds.play("ui_click", volume=0.6)
+                        elif hasattr(self, "btn_ready") and self.btn_ready.collidepoint(event.pos):
                             self.local_ready = not self.local_ready
                             if self.local_player_id in self.game_state["players"]:
                                 self.game_state["players"][self.local_player_id]["ready"] = self.local_ready
                             if self.network is not None and not self.offline_test:
                                 self.network.send(p.make(p.SET_READY, ready=self.local_ready))
                             self.sounds.play("ui_click", volume=0.7)
-                        elif hasattr(self, "btn_launch") and self.btn_launch.collidepoint(event.pos):
+                        elif getattr(self, "btn_launch", None) and self.btn_launch.collidepoint(event.pos):
                             self.sounds.play("ui_click")
                             if self.network is not None and not self.offline_test:
                                 self.network.send(p.make(p.START_GAME))
@@ -1058,9 +1149,7 @@ class CampusFestClient:
                     if self.active_minigame:
                         self.active_minigame.handle_event(event)
                         if self.active_minigame.completed:
-                            self.outgoing_queue.put({"type": "COMPLETE_TASK", "task_id": self.active_minigame.task_id})
-                            self.sounds.play("task_ok", cooldown_ms=500)
-                            self.active_minigame = None
+                            self._complete_active_minigame()
                         elif self.active_minigame.cancelled:
                             self.sounds.play("task_close", volume=0.7)
                             self.active_minigame = None
@@ -1094,6 +1183,12 @@ class CampusFestClient:
                                     self.map_overlay.is_open = False
                             elif self.coop_cancel_rect and self.coop_cancel_rect.collidepoint(event.pos):
                                 self.coop_timer = None
+                            elif self.sabotage_btn_rects:
+                                for sab_kind, srect in self.sabotage_btn_rects.items():
+                                    if srect.collidepoint(event.pos):
+                                        if self.network is not None and not self.offline_test:
+                                            self.network.send(p.make(p.TRIGGER_SABOTAGE, kind=sab_kind))
+                                        break
                                 self.sounds.play("ui_click", volume=0.7)
                         elif event.type == pygame.KEYDOWN:
                             if event.key == pygame.K_TAB:
@@ -1103,11 +1198,65 @@ class CampusFestClient:
                                 self.network.send(p.make(p.KILL_ATTEMPT))
                             elif self.network is not None and not self.offline_test and event.key == pygame.K_r:
                                 self.network.send(p.make(p.REPORT_BODY))
-                            elif self.network is not None and not self.offline_test and event.key == pygame.K_e:
-                                if self.game_state.get("sabotage_timer"):
-                                    self.network.send(p.make(p.REPAIR_SABOTAGE))
-                                else:
+                            elif event.key == pygame.K_m:
+                                if self.network is not None and not self.offline_test:
                                     self.network.send(p.make(p.EMERGENCY_MEETING))
+                                elif self.offline_test:
+                                    caller = self.game_state["players"][self.local_player_id]["name"]
+                                    self._start_meeting_local(caller, "Urgence / Signalement")
+                            elif event.key == pygame.K_e:
+                                local_p = self.game_state["players"].get(self.local_player_id, {})
+                                near_task = None
+                                for t in self.game_state.get("tasks") or []:
+                                    if (
+                                        isinstance(t, dict)
+                                        and not t.get("completed", False)
+                                        and t.get("zone_id") == self.renderer.zone_id
+                                        and math.hypot(t["x"] - local_p.get("x", 0.0), t["y"] - local_p.get("y", 0.0)) <= 60.0
+                                    ):
+                                        near_task = t
+                                        break
+                                if near_task is not None:
+                                    tid = str(near_task.get("task_id", "T1"))
+                                    self.active_minigame = create_task_minigame(tid, sounds=self.sounds)
+                                    self.sounds.play("task_open", volume=0.8)
+                                elif self.network is not None and not self.offline_test:
+                                    active_sab = self.game_state.get("active_sabotage")
+                                    if isinstance(active_sab, dict):
+                                        sab_id = active_sab.get("id") or active_sab.get("kind", "S1")
+                                        has_ext = bool(active_sab.get("has_extinguisher", False))
+                                        # S4 stage 1 guard: pressing E at Print Room without extinguisher shows hint
+                                        if (
+                                            sab_id == "S4"
+                                            and not has_ext
+                                            and self.renderer.zone_id == "room3_print"
+                                            and math.hypot(489.0 - local_p.get("x", 0.0), 178.0 - local_p.get("y", 0.0)) <= 60.0
+                                        ):
+                                            self.game_state["phone_alert"] = "Allez chercher l'extincteur au Stockage"
+                                            self.phone_alert_timer = 3.0
+                                        else:
+                                            for pt in active_sab.get("repair_points", []):
+                                                if (
+                                                    pt.get("zone") == self.renderer.zone_id
+                                                    and math.hypot(pt["x"] - local_p.get("x", 0.0), pt["y"] - local_p.get("y", 0.0)) <= 60.0
+                                                ):
+                                                    if sab_id == "S4" and not has_ext:
+                                                        # Stage 1: immediate pickup at Storage (does NOT end S4)
+                                                        self.network.send(p.make(p.REPAIR_SABOTAGE, sabotage_id="S4", step="pickup"))
+                                                        self.game_state["phone_alert"] = "Extincteur récupéré ! Direction Imprimerie"
+                                                        self.phone_alert_timer = 3.0
+                                                        self.sounds.play("ui_click", volume=0.8)
+                                                    elif sab_id == "S4":
+                                                        self.active_minigame = create_sabotage_minigame(
+                                                            sab_id,
+                                                            sounds=self.sounds,
+                                                            has_extinguisher=True,
+                                                        )
+                                                        self.sounds.play("task_open", volume=0.8)
+                                                    else:
+                                                        self.active_minigame = create_sabotage_minigame(sab_id, sounds=self.sounds)
+                                                        self.sounds.play("task_open", volume=0.8)
+                                                    break
                             elif event.key == pygame.K_1:
                                 self.active_minigame = AudioMixerMinigame(sounds=self.sounds)
                                 self.sounds.play("task_open", volume=0.8)
@@ -1198,6 +1347,8 @@ class CampusFestClient:
                     self.handle_movement(dt)
                 elif self.active_minigame:
                     self.active_minigame.update(dt)
+                    if self.active_minigame.completed:
+                        self._complete_active_minigame()
 
                 local_p = self.game_state["players"].get(self.local_player_id, {"x": 580, "y": 540, "is_ghost": False, "role": ""})
                 self.renderer.update_camera(local_p["x"], local_p["y"])
@@ -1208,6 +1359,20 @@ class CampusFestClient:
 
                 if self.flash_active_timer > 0:
                     self.renderer.draw_photographer_flash(self.screen, (local_p["x"], local_p["y"]), cam, self.flash_angle, self.game_state["players"], self.local_player_id)
+
+                local_role_str = str(local_p.get("role", "")).lower()
+                is_saboteur_local = local_role_str in ("saboteur", "colporteur")
+                sab_kind_active = self.game_state.get("sabotage_kind") or ("blackout" if self.game_state.get("blackout") else None)
+                active_sab_obj = self.game_state.get("active_sabotage") or {}
+                self.renderer.draw_sabotage_effects(
+                    self.screen,
+                    sab_kind_active,
+                    self.game_state.get("sabotage_timer"),
+                    (local_p["x"], local_p["y"]),
+                    cam,
+                    is_saboteur=is_saboteur_local,
+                    has_extinguisher=bool(active_sab_obj.get("has_extinguisher", False)),
+                )
 
                 self.coop_cancel_rect = self.renderer.draw_hud(
                     self.screen,
@@ -1222,20 +1387,75 @@ class CampusFestClient:
                     local_p.get("role") == "Photographe",
                     self.coop_timer,
                     self.offline_test,
+                    sabotage_title=self.game_state.get("sabotage_title", ""),
+                    sabotage_location=self.game_state.get("sabotage_location", ""),
+                    comms_down=(self.tasks_hidden and not is_saboteur_local),
                 )
                 self.map_overlay.draw_corner_badge(self.screen, self.renderer.zone_id)
+
+                # Compact Task List Panel (left side; hidden during S3 comms_down for crew)
+                tasks_list = self.game_state.get("tasks") or []
+                if tasks_list and (not self.tasks_hidden or is_saboteur_local):
+                    panel_h = 30 + len(tasks_list) * 24
+                    tpanel = pygame.Surface((230, panel_h), pygame.SRCALPHA)
+                    pygame.draw.rect(tpanel, (20, 24, 36, 195), tpanel.get_rect(), border_radius=8)
+                    pygame.draw.rect(tpanel, (250, 204, 21, 200), tpanel.get_rect(), 1, border_radius=8)
+                    title_lbl = "TÂCHES (Optionnel)" if is_saboteur_local else "MES TÂCHES"
+                    tpanel.blit(self.bold_font.render(title_lbl, True, (250, 204, 21)), (10, 6))
+                    for idx, task in enumerate(tasks_list):
+                        done = bool(task.get("completed", False))
+                        tid = str(task.get("task_id", "?"))
+                        zname = str(task.get("zone_id", "")).replace("_", " ")[:16]
+                        mark = "✓" if done else "•"
+                        col = (100, 235, 130) if done else (235, 240, 248)
+                        tpanel.blit(self.font.render(f"{mark} {tid} ({zname})", True, col), (10, 28 + idx * 24))
+                    self.screen.blit(tpanel, (20, 136))
+
+                # Saboteur-only Sabotage Panel (never shown to Crew)
+                self.sabotage_btn_rects = {}
+                if is_saboteur_local:
+                    sab_specs = [
+                        ("S1: Élec.", "blackout"),
+                        ("S2: Gaz", "toxic_gas"),
+                        ("S3: Comms", "comms_down"),
+                        ("S4: Feu", "fire_print_room"),
+                    ]
+                    sab_active = self.game_state.get("sabotage_timer") is not None
+                    on_cd = self.sabotage_cooldown > 0.0
+                    disabled = sab_active or on_cd
+                    sx0, sy0 = self.width - 150, 56
+                    hdr = f"SABOTAGE ({int(math.ceil(self.sabotage_cooldown))}s)" if on_cd else ("ACTIF" if sab_active else "SABOTAGES")
+                    hdr_surf = self.bold_font.render(hdr, True, (255, 120, 120))
+                    self.screen.blit(hdr_surf, (sx0, sy0))
+                    for idx, (label, skind) in enumerate(sab_specs):
+                        btn = pygame.Rect(sx0, sy0 + 24 + idx * 34, 130, 28)
+                        self.sabotage_btn_rects[skind] = btn
+                        bg = (75, 45, 50) if disabled else (175, 48, 48)
+                        pygame.draw.rect(self.screen, bg, btn, border_radius=6)
+                        pygame.draw.rect(self.screen, (255, 130, 130) if not disabled else (120, 90, 95), btn, 1, border_radius=6)
+                        lsurf = self.font.render(label, True, (215, 215, 215) if disabled else (255, 255, 255))
+                        self.screen.blit(lsurf, (btn.centerx - lsurf.get_width() // 2, btn.centery - lsurf.get_height() // 2))
+
                 if not self.offline_test:
                     bar = pygame.Rect(0, self.height - 28, self.width, 28)
                     pygame.draw.rect(self.screen, (15, 18, 28), bar)
-                    hint = "[ZQSD/Flèches] Bouger  |  [K/Espace] Éliminer  |  [R] Signaler  |  [E] Urgence/Réparer  |  [TAB] Carte"
+                    hint = "[ZQSD/Flèches] Bouger  |  [E] Tâche/Réparer  |  [M] Réunion  |  [R] Signaler  |  [K] Éliminer  |  [TAB] Carte"
                     hint_surf = self.renderer.small_font.render(hint, True, (200, 215, 235))
                     self.screen.blit(hint_surf, (self.width // 2 - hint_surf.get_width() // 2, self.height - 21))
                 if self.map_overlay.is_open:
+                    active_sab = self.game_state.get("active_sabotage")
+                    sab_zones = (
+                        [pt["zone"] for pt in active_sab.get("repair_points", []) if pt.get("zone")]
+                        if isinstance(active_sab, dict)
+                        else []
+                    )
                     self.map_overlay.draw(
                         self.screen,
                         self.renderer.zone_id,
                         tasks=self.game_state.get("tasks"),
                         is_ghost=bool(local_p.get("is_ghost", False)),
+                        sabotage_zone=self.game_state.get("sabotage_zone"),
+                        sabotage_zones=sab_zones,
                     )
                 if self.active_minigame:
                     self.active_minigame.draw(self.screen)

@@ -1,40 +1,153 @@
-<?xml version='1.0' encoding='utf-8'?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="60" height="40" tilewidth="24" tileheight="24" infinite="0" nextlayerid="7" nextobjectid="500">
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="60" height="40" tilewidth="24" tileheight="24" infinite="0" nextlayerid="8" nextobjectid="30">
  <imagelayer id="1" name="room2_office">
-  <image source="../images/room2_office.png" width="1440" height="960" />
+  <image source="../images/room2_office.png" width="1440" height="960"/>
  </imagelayer>
- <objectgroup id="2" name="collisions">
-  <object id="1" name="wall_top" x="0" y="0" width="1440" height="168" />
-  <object id="2" name="wall_bot" x="0" y="936" width="1440" height="24" />
-  <object id="3" name="wall_left" x="0" y="168" width="24" height="768" />
-  <object id="4" name="wall_right" x="1416" y="168" width="24" height="768" />
-  <object id="5" name="bookshelf_left" x="78" y="254" width="72" height="256" />
-  <object id="6" name="file_cabinets" x="552" y="112" width="268" height="120" />
-  <object id="7" name="safe_box" x="856" y="130" width="96" height="108" />
-  <object id="8" name="desk_left" x="460" y="412" width="166" height="212" />
-  <object id="9" name="desk_right" x="812" y="412" width="166" height="212" />
-  <object id="10" name="trash_bin" x="1114" y="772" width="48" height="82" />
+ <objectgroup id="2" name="collisions" visible="0">
+  <object id="1" name="wall_top" x="0" y="0">
+   <polygon points="0,0 1440,0 1440,168 0,168"/>
+  </object>
+  <object id="2" name="wall_bot" x="0" y="936">
+   <polygon points="0,0 1440,0 1440,24 0,24"/>
+  </object>
+  <object id="3" name="wall_left" x="0" y="168">
+   <polygon points="0,0 24,0 24,768 0,768"/>
+  </object>
+  <object id="4" name="wall_right" x="1416" y="168">
+   <polygon points="0,0 24,0 24,768 0,768"/>
+  </object>
+  <object id="5" name="file_cabinets" x="552" y="168">
+   <polygon points="0,0 267,0 267,63 0,63"/>
+  </object>
+  <object id="6" name="safe" x="858" y="168">
+   <polygon points="0,0 93,0 93,75 0,75"/>
+  </object>
+  <object id="7" name="folder_shelf" x="78" y="430">
+   <polygon points="0,0 69,0 69,77 0,77"/>
+  </object>
+  <object id="8" name="chair_left" x="380" y="505">
+   <polygon points="0,0 54,0 54,40 0,40"/>
+  </object>
+  <object id="9" name="chair_right" x="1006" y="505">
+   <polygon points="0,0 54,0 54,40 0,40"/>
+  </object>
+  <object id="10" name="desk_left" x="462" y="430">
+   <polygon points="0,0 165,0 165,206 0,206"/>
+  </object>
+  <object id="11" name="desk_right" x="816" y="430">
+   <polygon points="0,0 165,0 165,206 0,206"/>
+  </object>
+  <object id="12" name="plant_tr_base" x="1322" y="248">
+   <polygon points="0,0 42,0 45,8 43,22 33,28 9,28 -1,22 -3,8"/>
+  </object>
+  <object id="13" name="plant_bl_base" x="74" y="866">
+   <polygon points="0,0 42,0 45,8 43,22 33,28 9,28 -1,22 -3,8"/>
+  </object>
+  <object id="14" name="plant_br_base" x="1322" y="866">
+   <polygon points="0,0 42,0 45,8 43,22 33,28 9,28 -1,22 -3,8"/>
+  </object>
  </objectgroup>
- <objectgroup id="3" name="tasks">
-  <object id="11" name="office_report_file" type="task" x="648" y="468" width="144" height="96">
+ <objectgroup color="#facc15" id="3" name="tasks">
+  <object id="27" name="T14" type="task" x="655" y="235" width="60" height="60">
    <properties>
-    <property name="task_id" value="office_report_file" />
-    <property name="type" value="solo" />
+    <property name="duration_sec" type="int" value="15"/>
+    <property name="minigame" value="sort_files"/>
+    <property name="task_id" value="T14"/>
+    <property name="title" value="فرز ملفات المشاركين"/>
+   </properties>
+  </object>
+  <object id="28" name="T15" type="task" x="874" y="245" width="60" height="60">
+   <properties>
+    <property name="duration_sec" type="int" value="15"/>
+    <property name="minigame" value="safe_dial"/>
+    <property name="task_id" value="T15"/>
+    <property name="title" value="فتح خزنة الميزانية"/>
    </properties>
   </object>
  </objectgroup>
- <objectgroup id="4" name="spawns">
-  <object id="12" name="from_corridor_1_entrance" x="720" y="830">
-   <point />
+ <objectgroup id="4" name="spawns" visible="0">
+  <object id="25" name="from_corridor_1_entrance" x="1304.38" y="526.123">
+   <point/>
   </object>
  </objectgroup>
- <objectgroup id="5" name="portals">
-  <object id="13" name="to_corridor_1_entrance" type="portal" x="656" y="896" width="128" height="40">
+ <objectgroup id="5" name="portals" visible="0">
+  <object id="26" name="to_corridor_1_entrance" type="portal" x="1368.04" y="451.872" width="50.6822" height="113.722">
    <properties>
-    <property name="target_zone" value="corridor_1_entrance" />
-    <property name="target_spawn" value="from_room2_office" />
+    <property name="target_spawn" value="from_room2_office"/>
+    <property name="target_zone" value="corridor_1_entrance"/>
    </properties>
   </object>
  </objectgroup>
- <objectgroup id="6" name="occlusion"/>
+ <objectgroup id="6" name="occlusion" visible="0">
+  <object id="15" name="folder_shelf" x="87" y="249">
+   <properties>
+    <property name="base_y" type="int" value="507"/>
+   </properties>
+   <polygon points="0,0 -1,3 -9,3 -9,257 59,257 59,3 51,3 50,0"/>
+  </object>
+  <object id="16" name="chair_left" x="378" y="408">
+   <properties>
+    <property name="base_y" type="int" value="545"/>
+   </properties>
+   <polygon points="0,0 0,95 5,95 6,96 6,106 2,107 2,136 55,136 55,107 50,106 50,57 12,57 11,56 11,0"/>
+  </object>
+  <object id="17" name="chair_left_2" x="393" y="444">
+   <properties>
+    <property name="base_y" type="int" value="545"/>
+   </properties>
+   <polygon points="0,0 0,14 26,14 26,0"/>
+  </object>
+  <object id="18" name="chair_right" x="1061" y="408">
+   <properties>
+    <property name="base_y" type="int" value="545"/>
+   </properties>
+   <polygon points="0,0 -11,0 -11,56 -12,57 -50,57 -50,106 -55,107 -55,136 -2,136 -2,107 -6,106 -6,96 -5,95 0,95"/>
+  </object>
+  <object id="19" name="chair_right_2" x="1020" y="444">
+   <properties>
+    <property name="base_y" type="int" value="545"/>
+   </properties>
+   <polygon points="0,0 0,14 26,14 26,0"/>
+  </object>
+  <object id="20" name="desk_left" x="584" y="303">
+   <properties>
+    <property name="base_y" type="int" value="636"/>
+   </properties>
+   <polygon points="0,0 -5,0 -5,34 -8,35 -8,98 -9,99 -26,99 -27,98 -27,93 -59,93 -59,98 -60,99 -122,99 -122,293 -119,294 -119,332 -111,332 -111,294 -110,293 30,293 31,294 31,332 39,332 39,294 42,293 42,99 16,99 15,98 15,35 1,35 0,34"/>
+  </object>
+  <object id="21" name="desk_right" x="855" y="303">
+   <properties>
+    <property name="base_y" type="int" value="636"/>
+   </properties>
+   <polygon points="0,0 0,34 -1,35 -12,35 -12,98 -13,99 -39,99 -39,293 -36,294 -36,332 -28,332 -28,294 -27,293 113,293 114,294 114,332 122,332 122,294 125,293 125,99 63,99 62,98 62,93 30,93 30,98 29,99 13,99 12,98 12,35 6,35 5,34 5,0"/>
+  </object>
+  <object id="22" name="plant_tr" x="1332" y="148">
+   <properties>
+    <property name="base_y" type="int" value="276"/>
+   </properties>
+   <polygon points="0,0 -1,13 -7,13 -11,11 -17,12 -21,24 -29,26 -29,29 -24,31 -19,29 -11,29 -10,34 -16,35 -18,37 -26,37 -26,40 -30,44 -29,51 -35,53 -39,61 -36,61 -30,67 -26,68 -23,74 -15,76 -14,87 -11,91 -11,116 -9,120 1,126 16,127 26,123 30,119 32,114 32,90 34,85 40,82 41,77 46,73 52,72 54,68 50,64 50,57 57,52 51,49 39,52 38,46 44,39 38,36 37,27 39,26 39,23 35,20 21,18 20,11 16,7 11,6 6,0"/>
+  </object>
+  <object id="23" name="plant_bl" x="92" y="767">
+   <properties>
+    <property name="base_y" type="int" value="894"/>
+   </properties>
+   <polygon points="0,0 -1,4 -11,4 -12,8 -3,5 2,5 10,8 12,10 11,27 4,31 0,31 -3,28 -11,27 -11,20 5,20 4,13 -1,15 -2,17 -12,16 -13,13 -17,13 -21,18 -29,21 -30,26 -34,31 -31,32 -31,44 -37,50 -40,50 -40,58 -43,60 -38,62 -33,59 -32,54 -24,55 -24,61 -28,62 -30,66 -34,67 -29,70 -29,74 -33,76 -29,77 -27,81 -23,81 -22,86 -19,90 -19,115 -17,119 -10,124 -3,126 8,126 18,122 22,118 24,113 24,89 27,80 34,80 43,74 44,71 41,70 41,63 46,62 49,55 47,55 43,50 43,47 37,43 35,36 30,35 31,28 26,25 25,16 20,13 20,9 17,9 14,3 4,2"/>
+  </object>
+  <object id="24" name="plant_br" x="1345" y="769">
+   <properties>
+    <property name="base_y" type="int" value="894"/>
+   </properties>
+   <polygon points="0,0 -4,3 -4,11 -13,17 -18,17 -24,11 -29,15 -33,15 -35,17 -36,35 -40,38 -43,38 -42,45 -45,46 -45,56 -50,61 -47,62 -46,70 -33,68 -30,71 -30,76 -27,79 -27,84 -24,88 -24,113 -20,119 -8,124 7,123 17,116 19,111 19,87 21,82 28,77 34,75 36,73 32,72 32,68 39,67 44,60 40,55 39,49 31,47 31,43 36,38 29,37 29,33 31,31 26,30 25,24 22,22 21,26 13,26 11,24 11,19 15,15 13,14 14,5 1,3"/>
+  </object>
+ </objectgroup>
+ <objectgroup color="#ef4444" id="7" name="sabotages">
+  <object id="29" name="S3" type="sabotage" x="1170" y="220" width="60" height="60">
+   <properties>
+    <property name="kind" value="comms_down"/>
+    <property name="sabotage_id" value="S3"/>
+    <property name="timer_sec" type="int" value="0"/>
+    <property name="title" value="قطع الاتصالات"/>
+   </properties>
+  </object>
+ </objectgroup>
 </map>

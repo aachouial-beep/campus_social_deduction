@@ -267,6 +267,28 @@ def _parse_spawns_group(
             zone.spawns[name] = SpawnPoint(name=name, x=x, y=y)
 
 
+def _rotate_points(
+    points: tuple[tuple[float, float], ...],
+    origin_x: float,
+    origin_y: float,
+    angle_deg: float,
+) -> tuple[tuple[float, float], ...]:
+    """Rotate world-space ``points`` around ``(origin_x, origin_y)`` by ``angle_deg``."""
+    if abs(angle_deg) <= 1e-6:
+        return points
+    rad = math.radians(angle_deg)
+    cos_a = math.cos(rad)
+    sin_a = math.sin(rad)
+    rotated: list[tuple[float, float]] = []
+    for px, py in points:
+        dx = px - origin_x
+        dy = py - origin_y
+        rotated.append(
+            (origin_x + dx * cos_a - dy * sin_a, origin_y + dx * sin_a + dy * cos_a)
+        )
+    return tuple(rotated)
+
+
 def _parse_portals_group(
     obj_group: ET.Element, layer_ox: float, layer_oy: float, zone: ZoneData
 ) -> None:
@@ -281,9 +303,22 @@ def _parse_portals_group(
         w = float(obj.attrib.get("width", "0"))
         h = float(obj.attrib.get("height", "0"))
         name = obj.attrib.get("name", "")
+        rotation = float(obj.attrib.get("rotation", "0"))
+
+        polygon_elem = obj.find("polygon")
+        if (w <= 0 or h <= 0) and polygon_elem is not None:
+            pts = _parse_points(polygon_elem.attrib.get("points", ""), x, y)
+            if len(pts) >= 3:
+                pts = _rotate_points(pts, x, y, rotation)
+                portal_rect = Polygon(points=pts, name=name).bounding_box
+            else:
+                portal_rect = Rect(x=x, y=y, width=w, height=h)
+        else:
+            portal_rect = Rect(x=x, y=y, width=w, height=h)
+
         zone.portals.append(
             Portal(
-                rect=Rect(x=x, y=y, width=w, height=h),
+                rect=portal_rect,
                 target_zone=target_zone,
                 target_spawn=target_spawn,
                 name=name,
@@ -415,12 +450,25 @@ class WorldMap:
         return zone.spawns[spawn_name]
 
     def check_portal_transition(
-        self, zone_id: str, player_rect: Rect
+        self, zone_id: str, player_rect: Rect, padding: float = 8.0
     ) -> tuple[str, float, float] | None:
-        """Return ``(target_zone, spawn_x, spawn_y)`` if ``player_rect`` overlaps a portal."""
+        """Return ``(target_zone, spawn_x, spawn_y)`` if ``player_rect`` overlaps a portal.
+
+        Uses full AABB overlap expanded by a forgiving ``padding`` (in pixels)
+        so players touching any edge or corner of a doorway trigger cleanly.
+        """
         zone = self.get_zone(zone_id)
         for portal in zone.portals:
-            if player_rect.intersects(portal.rect):
+            pr = portal.rect
+            if pr.width <= 0 or pr.height <= 0:
+                continue
+            padded = Rect(
+                x=pr.x - padding,
+                y=pr.y - padding,
+                width=pr.width + padding * 2.0,
+                height=pr.height + padding * 2.0,
+            )
+            if player_rect.intersects(padded):
                 spawn = self.get_spawn(portal.target_zone, portal.target_spawn)
                 return (portal.target_zone, spawn.x, spawn.y)
         return None

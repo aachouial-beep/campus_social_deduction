@@ -1,78 +1,134 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="60" height="40" tilewidth="24" tileheight="24" infinite="0" nextlayerid="7" nextobjectid="500">
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="60" height="40" tilewidth="24" tileheight="24" infinite="0" nextlayerid="7" nextobjectid="28">
  <imagelayer id="1" name="entrance_hall">
   <image source="../images/entrance_hall.png" width="1440" height="960"/>
  </imagelayer>
- <objectgroup id="2" name="collisions">
-  <object id="1" name="wall_top" x="0" y="0" width="1440" height="168"/>
-  <object id="2" name="wall_bot" x="0" y="936" width="1440" height="24"/>
-  <object id="3" name="wall_left" x="0" y="168" width="24" height="768"/>
-  <object id="4" name="wall_right" x="1416" y="168" width="24" height="768"/>
-  <object id="5" name="vending_left" x="300" y="131.91" width="84" height="132.09"/>
-  <object id="6" name="vending_right" x="1050" y="124.064" width="84" height="139.936"/>
-  <object id="7" name="center_table" x="600" y="450" width="240" height="150"/>
-  <object id="12" name="bench_0_0" x="90" y="510" width="210" height="54"/>
-  <object id="13" name="bench_0_1" x="1152" y="510" width="210" height="54"/>
+ <objectgroup id="2" name="collisions" visible="0">
+  <object id="1" name="wall_top" x="0" y="0">
+   <polygon points="0,0 1440,0 1440,168 0,168"/>
+  </object>
+  <object id="2" name="wall_bot" x="0" y="936">
+   <polygon points="0,0 1440,0 1440,24 0,24"/>
+  </object>
+  <object id="3" name="wall_left" x="0" y="168">
+   <polygon points="0,0 24,0 24,768 0,768"/>
+  </object>
+  <object id="4" name="wall_right" x="1416" y="168">
+   <polygon points="0,0 24,0 24,768 0,768"/>
+  </object>
+  <object id="5" name="vending_left" x="303" y="168">
+   <polygon points="0,0 81,0 81,93 0,93"/>
+  </object>
+  <object id="6" name="vending_right" x="1053" y="168">
+   <polygon points="0,0 81,0 81,93 0,93"/>
+  </object>
+  <object id="7" name="table" x="600" y="450">
+   <polygon points="0,0 243,0 243,147 0,147"/>
+  </object>
+  <object id="8" name="plant_tl_base" x="65" y="239">
+   <polygon points="0,0 42,0 45,8 43,22 33,28 9,28 -1,22 -3,8"/>
+  </object>
+  <object id="9" name="plant_tr_base" x="1337" y="239">
+   <polygon points="0,0 42,0 45,8 43,22 33,28 9,28 -1,22 -3,8"/>
+  </object>
+  <object id="10" name="plant_bl_base" x="65" y="869">
+   <polygon points="0,0 42,0 45,8 43,22 33,28 9,28 -1,22 -3,8"/>
+  </object>
  </objectgroup>
- <objectgroup id="3" name="tasks">
-  <object id="200" name="hub_notice_board" type="task" x="649.807" y="363.613" width="144" height="84">
+ <objectgroup color="#facc15" id="3" name="tasks">
+  <object id="26" name="T3" type="task" x="692" y="582" width="60" height="60">
    <properties>
-    <property name="task_id" value="hub_notice_board"/>
-    <property name="type" value="solo"/>
+    <property name="duration_sec" type="int" value="20"/>
+    <property name="minigame" value="guest_checkin"/>
+    <property name="task_id" value="T3"/>
+    <property name="title" value="تسجيل الضيوف"/>
+   </properties>
+  </object>
+  <object id="27" name="T4" type="task" x="866" y="853" width="60" height="60">
+   <properties>
+    <property name="duration_sec" type="int" value="15"/>
+    <property name="minigame" value="banner_needles"/>
+    <property name="task_id" value="T4"/>
+    <property name="title" value="تعليق لافتة الترحيب"/>
    </properties>
   </object>
  </objectgroup>
- <objectgroup id="4" name="spawns">
-  <object id="201" name="spawn_main" x="720" y="824">
+ <objectgroup id="4" name="spawns" visible="0">
+  <object id="15" name="spawn_main" x="720" y="824">
    <point/>
   </object>
-  <object id="202" name="from_admin_office" x="81.3333" y="318">
+  <object id="16" name="from_admin_office" x="81.33" y="318">
    <point/>
   </object>
-  <object id="203" name="from_back_corridor_building" x="709.16" y="275.293">
+  <object id="17" name="from_back_corridor_building" x="709.16" y="275.29">
    <point/>
   </object>
-  <object id="204" name="from_room6_storage" x="1354.67" y="619.333">
+  <object id="18" name="from_room6_storage" x="1354.67" y="619.33">
    <point/>
   </object>
-  <object id="205" name="from_room5_meeting" x="80" y="628">
+  <object id="19" name="from_room5_meeting" x="80" y="628">
    <point/>
   </object>
-  <object id="206" name="from_room3_print" x="1344" y="796">
+  <object id="20" name="from_room3_print" x="1344" y="796">
    <point/>
   </object>
  </objectgroup>
- <objectgroup id="5" name="portals">
-  <object id="208" name="to_admin_office" type="portal" x="21.3333" y="246.667" width="18.6667" height="86.6667">
+ <objectgroup id="5" name="portals" visible="0">
+  <object id="21" name="to_admin_office" type="portal" x="21.33" y="246.67" width="18.67" height="86.67">
    <properties>
     <property name="target_spawn" value="from_entrance_hall"/>
     <property name="target_zone" value="admin_office"/>
    </properties>
   </object>
-  <object id="209" name="to_back_corridor_building" type="portal" x="590.7" y="168" width="240.533" height="14.3201">
+  <object id="22" name="to_back_corridor_building" type="portal" x="590.7" y="168" width="240.53" height="14.32">
    <properties>
     <property name="target_spawn" value="from_entrance_hall"/>
     <property name="target_zone" value="back_corridor_building"/>
    </properties>
   </object>
-  <object id="210" name="to_room6_storage" type="portal" x="1398.67" y="489.333" width="17.3333" height="121.333">
+  <object id="23" name="to_room6_storage" type="portal" x="1398.67" y="489.33" width="17.33" height="121.33">
    <properties>
     <property name="target_spawn" value="from_entrance_hall"/>
     <property name="target_zone" value="room6_storage"/>
    </properties>
   </object>
-  <object id="211" name="to_room5_meeting" type="portal" x="22.6667" y="497.333" width="16" height="118.667">
+  <object id="24" name="to_room5_meeting" type="portal" x="22.67" y="497.33" width="16" height="118.67">
    <properties>
     <property name="target_spawn" value="from_entrance_hall"/>
     <property name="target_zone" value="room5_meeting"/>
    </properties>
   </object>
-  <object id="212" name="to_room3_print" type="portal" x="1397.33" y="757.333" width="21.3333" height="120">
+  <object id="25" name="to_room3_print" type="portal" x="1397.33" y="757.33" width="21.33" height="120">
    <properties>
     <property name="target_spawn" value="from_entrance_hall"/>
     <property name="target_zone" value="room3_print"/>
    </properties>
   </object>
  </objectgroup>
- <objectgroup id="6" name="occlusion"/>
+ <objectgroup id="6" name="occlusion" visible="0">
+  <object id="11" name="plant_tl" x="71" y="136">
+   <properties>
+    <property name="base_y" type="int" value="267"/>
+   </properties>
+   <polygon points="0,0 -1,9 -3,11 2,13 1,18 -6,17 -7,12 -14,9 -18,11 -20,25 -27,26 -25,28 -26,31 -24,33 -24,37 -21,39 -21,44 -23,45 -19,48 -19,53 -27,54 -29,46 -31,48 -34,48 -34,57 -33,55 -30,56 -26,67 -24,64 -20,64 -19,68 -16,69 -18,83 -16,81 -12,81 -10,83 -10,90 -7,94 -7,119 -5,123 5,129 20,130 30,126 35,120 36,93 39,84 42,82 46,82 47,84 50,79 50,75 55,74 56,70 64,66 59,63 61,55 58,51 58,45 54,44 55,38 50,35 45,35 44,32 39,31 36,28 36,26 29,27 28,25 18,25 19,16 23,11 27,11 29,16 32,15 31,7 29,9 23,8 25,0 20,2 18,6 14,6 9,3 3,4"/>
+  </object>
+  <object id="12" name="plant_tr" x="1363" y="136">
+   <properties>
+    <property name="base_y" type="int" value="267"/>
+   </properties>
+   <polygon points="0,0 -8,1 -9,3 -18,1 -24,4 -20,7 -18,14 -13,16 -13,26 -9,27 -10,31 -16,31 -19,28 -19,20 -24,24 -25,27 -31,27 -33,25 -33,20 -29,17 -28,13 -34,13 -39,15 -43,21 -42,28 -46,30 -46,45 -52,49 -52,57 -50,59 -50,63 -53,66 -49,66 -48,70 -40,74 -37,74 -32,78 -30,90 -27,94 -26,121 -20,127 -11,130 4,129 12,124 13,108 16,102 16,93 18,88 21,87 24,82 23,74 39,71 40,64 42,62 40,61 40,44 36,44 33,41 35,36 32,35 32,31 34,30 28,24 28,21 25,18 25,16 17,16 15,7 9,4 8,2 3,3"/>
+  </object>
+  <object id="13" name="plant_bl" x="86" y="764">
+   <properties>
+    <property name="base_y" type="int" value="897"/>
+   </properties>
+   <polygon points="0,0 -3,3 -4,8 -9,8 -10,2 -14,6 -15,14 -22,14 -23,8 -26,11 -26,15 -31,18 -33,28 -30,31 -29,26 -24,26 -23,31 -28,32 -28,37 -30,41 -39,40 -43,42 -45,54 -48,54 -50,52 -50,64 -49,67 -46,68 -46,70 -42,71 -40,64 -38,62 -33,63 -34,73 -28,73 -28,78 -31,79 -28,83 -25,84 -25,92 -22,96 -22,121 -19,126 -6,132 9,131 19,124 21,116 21,95 25,87 28,87 32,83 40,83 41,73 45,71 46,67 50,62 42,61 43,53 40,52 40,46 43,42 37,43 36,39 31,40 29,38 29,34 34,29 31,29 28,26 28,23 18,21 18,16 21,14 23,10 20,10 19,7 15,5 8,6 6,1 1,2"/>
+  </object>
+  <object id="14" name="table" x="842" y="402">
+   <properties>
+    <property name="base_y" type="int" value="597"/>
+   </properties>
+   <polygon points="0,0 -58,0 -59,-1 -52,-8 -51,-13 -52,-18 -56,-23 -59,-25 -64,-26 -69,-25 -74,-21 -81,-23 -86,-22 -89,-20 -93,-15 -94,-10 -93,-5 -90,-1 -91,0 -242,0 -242,158 -234,158 -233,159 -233,194 -213,194 -213,159 -212,158 -30,158 -29,159 -29,194 -9,194 -9,159 -8,158 0,158"/>
+  </object>
+ </objectgroup>
 </map>

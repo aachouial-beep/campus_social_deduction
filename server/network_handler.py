@@ -106,7 +106,8 @@ class Lobby:
             }
             for c in self.clients.values()
         ]
-        self.dispatch([(None, p.make(p.LOBBY_UPDATE, lobby=self.name, host=self.host, players=players))])
+        sab_count = self.logic.get_saboteur_count() if hasattr(self.logic, "get_saboteur_count") else 1
+        self.dispatch([(None, p.make(p.LOBBY_UPDATE, lobby=self.name, host=self.host, saboteur_count=sab_count, players=players))])
 
 
 class NetworkServer:

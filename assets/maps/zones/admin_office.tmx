@@ -1,58 +1,104 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="40" height="30" tilewidth="24" tileheight="24" infinite="0" nextlayerid="7" nextobjectid="518">
+<?xml version='1.0' encoding='utf-8'?>
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="40" height="30" tilewidth="24" tileheight="24" infinite="0" nextlayerid="7" nextobjectid="21">
  <imagelayer id="1" name="admin_office">
-  <image source="../images/admin_office.png" width="960" height="720"/>
+  <image source="../images/admin_office.png" width="960" height="720" />
  </imagelayer>
- <objectgroup id="6" name="occlusion">
-  <properties>
-   <property name="base_y" type="float" value="0"/>
-  </properties>
-  <object id="502" x="108.5" y="651.5">
-   <polygon points="0,0 5.125,-0.75 5.625,2.25 13.75,2.625 14.625,-0.625 20.375,-0.75 20.5,-6.625 23.25,-6.625 23.625,-22 20.5,-21.375 20.5,-27.5 17.875,-27.75 17.5,-30.25 20.125,-30.75 20.375,-48.75 17.375,-49 17.5,-55 11.5,-54.5 11.25,-57.75 2.25,-57.75 2.375,-55.125 -3.75,-54.75 -3.75,-48.75 -6.375,-48.75 -6.625,-42.625 -9.375,-42.625 -9.75,-51.75 -12.5,-51.25 -12.25,-57.625 -19,-57.625 -18.625,-60.75 -27.625,-60.375 -27.75,-57.75 -33.625,-57.625 -33.875,-51.75 -39.625,-51.6875 -39.5625,-48.625 -42.5625,-48.4375 -42.5625,-45.875 -48.5,-45.625 -48.625,-39.5 -51.75,-39.4375 -51.4375,-30.4375 -48.8125,-30.5 -48.5625,-24.5625 -42.6875,-24.4375 -42.5,-12.5625 -39.625,-12.6875 -39.75,-6.5 -37,-6.75 -36.75,-1 -31,-0.5 -31,2.5 -22,2.75 -21.5,-1 -16.25,-1 -15.5,-4 -11,-3.5 -9.75,-7 -0.5,-6.25"/>
+ <objectgroup id="2" name="collisions" visible="0">
+  <object id="1" name="wall_top" x="0" y="0">
+   <polygon points="0,0 960,0 960,168 0,168" />
   </object>
-  <object id="503" x="888.197" y="652.53">
-   <polygon points="-0.909091,-0.363636 3.48864,0.522727 5.625,2.25 13.75,2.625 14.625,-0.625 20.375,-0.75 20.5,-6.625 23.25,-6.625 20.7159,-16.5455 20.5,-21.375 15.2273,-23.1364 15.5114,-28.2955 17.5,-30.25 18.3068,-29.4773 18.375,-37.8409 15.375,-38.0909 15.5,-44.0909 9.5,-43.5909 9.25,-46.8409 0.25,-46.8409 0.375,-44.2159 -5.75,-43.8409 -5.75,-37.8409 -8.375,-37.8409 -6.625,-42.4432 -9.375,-42.625 -9.75,-51.75 -12.5,-51.25 -12.25,-57.625 -19,-57.625 -18.625,-60.75 -27.625,-60.375 -27.75,-57.75 -33.625,-57.625 -33.875,-51.75 -39.625,-51.6875 -39.5625,-48.625 -42.5625,-48.4375 -42.5625,-45.875 -45.0455,-45.9886 -45.7159,-40.2273 -48.2955,-40.5284 -48.892,-30.983 -45.9034,-30.5 -48.9261,-22.1989 -51.233,-22.0739 -42.5,-12.5625 -39.625,-12.6875 -39.75,-6.5 -37,-6.75 -36.75,-1 -31,-0.5 -31,2.5 -23.2727,-6.52273 -18.5909,-13.1818 -13.3409,-13.1818 -12.5909,-16.1818 -8.09091,-15.6818 -11.75,-7.54545 -8.13636,-2.43182"/>
+  <object id="2" name="wall_bot" x="0" y="696">
+   <polygon points="0,0 960,0 960,24 0,24" />
   </object>
-  <object id="507" x="359.75" y="359.75" width="239.75" height="14.5"/>
-  <object id="509" x="450.125" y="345" width="59.75" height="38.75"/>
-  <object id="510" x="517.25" y="348" width="35.625" height="36"/>
+  <object id="3" name="wall_left" x="0" y="168">
+   <polygon points="0,0 24,0 24,528 0,528" />
+  </object>
+  <object id="4" name="wall_right" x="936" y="168">
+   <polygon points="0,0 24,0 24,528 0,528" />
+  </object>
+  <object id="5" name="bookshelf_left" x="90" y="140">
+   <polygon points="0,0 273,0 273,37 0,37" />
+  </object>
+  <object id="6" name="bookshelf_right" x="618" y="140">
+   <polygon points="0,0 273,0 273,37 0,37" />
+  </object>
+  <object id="7" name="desk" x="361" y="350">
+   <polygon points="0,0 242,0 242,86 0,86" />
+  </object>
+  <object id="8" name="stool_left" x="385" y="490">
+   <polygon points="0,0 39,0 39,28 0,28" />
+  </object>
+  <object id="9" name="stool_right" x="541" y="490">
+   <polygon points="0,0 39,0 39,28 0,28" />
+  </object>
+  <object id="10" name="plant_bl_base" x="74" y="642">
+   <polygon points="0,0 42,0 45,8 43,22 33,28 9,28 -1,22 -3,8" />
+  </object>
+  <object id="11" name="plant_br_base" x="857" y="642">
+   <polygon points="0,0 42,0 45,8 43,22 33,28 9,28 -1,22 -3,8" />
+  </object>
  </objectgroup>
- <objectgroup id="2" name="collisions">
-  <object id="1" name="wall_top" x="0" y="0" width="960" height="168"/>
-  <object id="2" name="wall_bot" x="0" y="696" width="960" height="24"/>
-  <object id="3" name="wall_left" x="0" y="168" width="24" height="528"/>
-  <object id="4" name="wall_right" x="936" y="168" width="24" height="528"/>
-  <object id="500" x="110.333" y="665.333">
-   <polygon points="0,0 -38.3333,1.33333 -38.6667,-14 -0.666667,-14.3333"/>
-  </object>
-  <object id="501" x="858.333" y="665.667">
-   <polygon points="0,0 38,-0.666667 38,-11.6667 26.3333,-11.6667 25.6667,-14.6667 22,-15 19.6667,-20.3333 17.6667,-21.6667 17.6667,-24.6667 11,-25 7,-23 5.66667,-18 1,-17.6667"/>
-  </object>
-  <object id="513" x="360.333" y="374.333" width="239.333" height="30.3333"/>
-  <object id="514" x="590.667" y="404" width="6.33333" height="12.6667"/>
-  <object id="515" x="363.333" y="401" width="6" height="15.6667"/>
-  <object id="516" x="383.667" y="479.667" width="36.3333" height="36.6667"/>
-  <object id="517" x="540" y="479.667" width="35.3333" height="36.6667"/>
- </objectgroup>
- <objectgroup id="3" name="tasks" visible="0">
-  <object id="200" name="admin_paperwork" type="task" x="448" y="403" width="74" height="52">
+ <objectgroup id="3" name="tasks" visible="1" color="#facc15">
+  <object id="19" name="T9" type="task" x="450" y="435" width="60" height="60">
    <properties>
-    <property name="task_id" value="admin_paperwork"/>
-    <property name="type" value="solo"/>
+    <property name="task_id" value="T9" />
+    <property name="title" value="ختم رخصة الحفل" />
+    <property name="duration_sec" type="int" value="12" />
+    <property name="minigame" value="stamp_permit" />
+   </properties>
+  </object>
+  <object id="20" name="T10" type="task" x="195" y="170" width="60" height="60">
+   <properties>
+    <property name="task_id" value="T10" />
+    <property name="title" value="إيجاد ملف النادي" />
+    <property name="duration_sec" type="int" value="15" />
+    <property name="minigame" value="find_club_book" />
    </properties>
   </object>
  </objectgroup>
  <objectgroup id="4" name="spawns" visible="0">
-  <object id="201" name="from_entrance_hall" x="479" y="612">
-   <point/>
+  <object id="17" name="from_entrance_hall" x="479" y="612">
+   <point />
   </object>
  </objectgroup>
  <objectgroup id="5" name="portals" visible="0">
-  <object id="202" name="to_entrance_hall" type="portal" x="421" y="655" width="120" height="25">
+  <object id="18" name="to_entrance_hall" type="portal" x="421" y="655" width="120" height="25">
    <properties>
-    <property name="target_spawn" value="from_admin_office"/>
-    <property name="target_zone" value="entrance_hall"/>
+    <property name="target_spawn" value="from_admin_office" />
+    <property name="target_zone" value="entrance_hall" />
    </properties>
+  </object>
+ </objectgroup>
+ <objectgroup id="6" name="occlusion" visible="0">
+  <object id="12" name="plant_bl" x="107" y="530">
+   <properties>
+    <property name="base_y" type="int" value="674" />
+   </properties>
+   <polygon points="0,0 -2,5 0,8 3,9 2,24 9,25 9,29 7,31 2,31 1,28 -5,29 -7,27 -9,17 -16,12 -16,4 -11,-1 -18,-1 -23,7 -30,7 -31,5 -37,9 -41,9 -38,14 -38,20 -43,21 -47,24 -48,34 -51,35 -51,40 -54,42 -56,46 -63,51 -65,55 -59,56 -59,60 -62,66 -58,74 -58,78 -51,82 -46,82 -45,85 -40,86 -40,95 -37,100 -37,114 -41,115 -41,117 -37,118 -37,128 -30,136 -26,138 -26,143 -24,143 -23,139 -7,140 7,134 12,125 12,118 18,117 18,115 12,114 12,99 17,87 29,89 29,85 31,83 29,82 30,77 24,77 23,72 28,68 33,68 35,73 40,67 39,63 36,61 37,52 30,46 21,47 20,42 23,39 10,35 12,18 18,17 13,6 10,8 5,8 2,6" />
+  </object>
+  <object id="13" name="plant_br" x="873" y="530">
+   <properties>
+    <property name="base_y" type="int" value="671" />
+   </properties>
+   <polygon points="0,0 -1,7 -12,8 -13,5 -18,11 -22,11 -25,8 -25,16 -31,17 -35,20 -32,21 -32,37 -36,40 -40,40 -40,43 -43,44 -42,51 -52,59 -49,59 -47,61 -47,65 -45,69 -41,71 -41,75 -35,76 -30,84 -29,81 -24,82 -22,101 -24,102 -24,114 -26,115 -25,117 -20,118 -20,129 -24,129 -22,135 -22,131 -19,130 -9,138 -2,140 10,140 17,138 26,132 29,125 29,99 32,90 38,90 45,84 49,85 53,70 56,69 53,65 53,60 56,57 52,57 50,54 50,48 52,46 50,42 48,44 43,44 33,39 34,32 32,30 32,26 38,17 34,16 34,12 29,12 28,9 24,9 21,7 22,14 17,15 13,9 8,7" />
+  </object>
+  <object id="14" name="desk" x="360" y="348">
+   <properties>
+    <property name="base_y" type="int" value="438" />
+   </properties>
+   <polygon points="0,0 0,59 5,59 6,60 6,89 17,89 17,60 18,59 227,59 228,60 228,89 239,89 239,60 242,59 242,0 198,0 197,-1 197,-22 157,-22 157,-1 153,0 152,-1 152,-53 91,-53 91,-1 90,0" />
+  </object>
+  <object id="15" name="stool_left" x="392" y="452">
+   <properties>
+    <property name="base_y" type="int" value="518" />
+   </properties>
+   <polygon points="0,0 -2,2 -4,2 -10,10 -9,33 -4,34 -4,65 1,65 1,34 2,33 20,33 21,34 21,65 26,65 26,34 27,33 32,33 32,19 34,16 34,10 28,2 21,-1 7,-2" />
+  </object>
+  <object id="16" name="stool_right" x="548" y="452">
+   <properties>
+    <property name="base_y" type="int" value="518" />
+   </properties>
+   <polygon points="0,0 -2,2 -4,2 -10,10 -9,33 -4,34 -4,65 1,65 1,34 2,33 20,33 21,34 21,65 26,65 26,34 27,33 32,33 32,19 34,16 34,10 28,2 21,-1 7,-2" />
   </object>
  </objectgroup>
 </map>

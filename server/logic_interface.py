@@ -39,6 +39,8 @@ class GameLogic:
     def update(self, dt: float) -> list: raise NotImplementedError
     def get_state_for_player(self, pid: int) -> dict: raise NotImplementedError
     def can_cooperate(self, pid: int, task_id: str) -> bool: raise NotImplementedError
+    def set_saboteur_count(self, count: int) -> int: return 1
+    def get_saboteur_count(self) -> int: return 1
 
 
 class StubLogic(GameLogic):
@@ -235,9 +237,25 @@ class GameStateLogic(GameLogic):
                 return [(None, p.make(p.EVENT, name="SABOTAGE_STARTED", kind=sab_kind))]
             return []
         if kind == p.REPAIR_SABOTAGE:
-            if self.state.repair_sabotage(pid):
+            step = msg.get("step")
+            if step is not None and not isinstance(step, str):
+                step = None
+            if not self.state.repair_sabotage(pid, step=step):
+                return []
+            if self.state.active_sabotage is None:
                 return [(None, p.make(p.EVENT, name="SABOTAGE_REPAIRED", by=pid))]
-            return []
+            pl = self.state.players.get(pid)
+            return [
+                (
+                    pid,
+                    p.make(
+                        p.EVENT,
+                        name="SABOTAGE_STEP",
+                        by=pid,
+                        has_extinguisher=bool(pl.has_extinguisher if pl else False),
+                    ),
+                )
+            ]
         return [(pid, p.make(p.EVENT, name="NOT_IMPLEMENTED", action=kind))]
 
     def update(self, dt: float) -> list:
@@ -253,6 +271,12 @@ class GameStateLogic(GameLogic):
     def can_cooperate(self, pid: int, task_id: str) -> bool:
         pl = self.state.players.get(pid)
         return bool(pl and pl.is_alive)
+
+    def set_saboteur_count(self, count: int) -> int:
+        return self.state.set_saboteur_count(count)
+
+    def get_saboteur_count(self) -> int:
+        return self.state.saboteur_count
 
 
 def create_logic() -> GameLogic:

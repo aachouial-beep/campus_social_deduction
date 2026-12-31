@@ -53,27 +53,29 @@ def _setup_match(num_players: int = 4) -> GameState:
 
 def test_report_body_same_zone_triggers_meeting_and_fails_otherwise() -> None:
     gs = _setup_match(4)
-    # Player 1 is Saboteur, kills Player 2 in exterior.
-    body = gs.kill_player(1, 2)
+    sab_id = next(pid for pid, pl in gs.players.items() if pl.role == Role.SABOTEUR)
+    victim_id, far_id, reporter_id = [pid for pid in gs.players if pid != sab_id]
+
+    body = gs.kill_player(sab_id, victim_id)
     assert body is not None
 
     # Ghost (victim) cannot report.
-    assert gs.report_body(2) is False
+    assert gs.report_body(victim_id) is False
     assert gs.phase == GamePhase.PLAYING
 
     # Player in a different zone cannot report.
-    gs.players[3].zone_id = "library"
-    assert gs.report_body(3) is False
-    assert gs.report_body(3, body_player_id=2) is False
+    gs.players[far_id].zone_id = "library"
+    assert gs.report_body(far_id) is False
+    assert gs.report_body(far_id, body_player_id=victim_id) is False
     assert gs.phase == GamePhase.PLAYING
 
     # Alive player in the same zone within REPORT_RANGE triggers meeting.
-    assert gs.report_body(4) is True
+    assert gs.report_body(reporter_id) is True
     assert gs.phase == GamePhase.MEETING
     assert gs.meeting_info == {
-        "caller_id": 4,
+        "caller_id": reporter_id,
         "reason": "body",
-        "body_player_id": 2,
+        "body_player_id": victim_id,
     }
     assert gs.bodies == []
 
@@ -85,31 +87,34 @@ def test_report_body_same_zone_triggers_meeting_and_fails_otherwise() -> None:
 
 def test_voting_ejects_plurality_target_and_turns_into_ghost() -> None:
     gs = _setup_match(5)
-    # Player 1 is Saboteur; move everyone away then call emergency meeting.
-    gs.players[3].zone_id = "library"
-    assert gs.call_emergency_meeting(3) is True
+    sab_id = next(pid for pid, pl in gs.players.items() if pl.role == Role.SABOTEUR)
+    crew_ids = [pid for pid in gs.players if pid != sab_id]
+    victim_id, caller_id, other_a, other_b = crew_ids
+
+    gs.players[caller_id].zone_id = "library"
+    assert gs.call_emergency_meeting(caller_id) is True
     assert gs.phase == GamePhase.MEETING
 
-    # Alive players: 1, 2, 3, 4, 5. Plurality votes for Player 4 (not impostor).
-    assert gs.cast_vote(1, 4) is True
-    assert gs.cast_vote(2, 4) is True
-    assert gs.cast_vote(3, 4) is True
-    assert gs.cast_vote(4, "skip") is True
-    assert gs.cast_vote(5, 1) is True
+    # Plurality votes for a non-Saboteur player.
+    assert gs.cast_vote(sab_id, victim_id) is True
+    assert gs.cast_vote(caller_id, victim_id) is True
+    assert gs.cast_vote(other_a, victim_id) is True
+    assert gs.cast_vote(victim_id, "skip") is True
+    assert gs.cast_vote(other_b, sab_id) is True
     # Double vote rejected.
-    assert gs.cast_vote(1, 2) is False
+    assert gs.cast_vote(sab_id, other_a) is False
 
     result = gs.resolve_votes()
-    assert result["ejected_id"] == 4
+    assert result["ejected_id"] == victim_id
     assert result["winner"] is None
-    assert gs.players[4].is_alive is False
-    assert gs.players[4].is_ghost is True
+    assert gs.players[victim_id].is_alive is False
+    assert gs.players[victim_id].is_ghost is True
     assert gs.phase == GamePhase.PLAYING
 
     # Alive players teleported back to entrance_hall spawn.
     spawn = gs.zones["entrance_hall"].spawns["spawn_main"]
-    assert gs.players[3].zone_id == "entrance_hall"
-    assert (gs.players[3].x, gs.players[3].y) == (spawn.x, spawn.y)
+    assert gs.players[caller_id].zone_id == "entrance_hall"
+    assert (gs.players[caller_id].x, gs.players[caller_id].y) == (spawn.x, spawn.y)
 
 
 def test_vote_tie_and_skip_cause_no_ejection_and_resume_playing() -> None:
@@ -147,16 +152,16 @@ def test_vote_tie_and_skip_cause_no_ejection_and_resume_playing() -> None:
 
 def test_crew_wins_when_last_impostor_ejected() -> None:
     gs = _setup_match(4)
-    assert gs.players[1].role == Role.SABOTEUR
+    sab_id = next(pid for pid, pl in gs.players.items() if pl.role == Role.SABOTEUR)
+    voters = [pid for pid in gs.players if pid != sab_id]
 
-    assert gs.call_emergency_meeting(2) is True
-    gs.cast_vote(1, "skip")
-    gs.cast_vote(2, 1)
-    gs.cast_vote(3, 1)
-    gs.cast_vote(4, 1)
+    assert gs.call_emergency_meeting(voters[0]) is True
+    gs.cast_vote(sab_id, "skip")
+    for vid in voters:
+        gs.cast_vote(vid, sab_id)
 
     res = gs.resolve_votes()
-    assert res["ejected_id"] == 1
+    assert res["ejected_id"] == sab_id
     assert res["winner"] == "crew"
     assert gs.winner == "crew"
     assert gs.phase == GamePhase.GAME_OVER
@@ -165,8 +170,10 @@ def test_crew_wins_when_last_impostor_ejected() -> None:
 
 def test_impostor_wins_when_alive_impostors_equal_alive_crew() -> None:
     gs = _setup_match(3)
-    # 1 Saboteur (pid 1) vs 2 Crew (pids 2, 3). Killing 1 crew leaves 1 vs 1.
-    body = gs.kill_player(1, 2)
+    sab_id = next(pid for pid, pl in gs.players.items() if pl.role == Role.SABOTEUR)
+    victim_id = next(pid for pid in gs.players if pid != sab_id)
+    # 1 Saboteur vs 2 Crew. Killing 1 crew leaves 1 vs 1.
+    body = gs.kill_player(sab_id, victim_id)
     assert body is not None
     assert gs.check_win_condition() == "impostor"
     assert gs.winner == "impostor"
@@ -176,15 +183,17 @@ def test_impostor_wins_when_alive_impostors_equal_alive_crew() -> None:
 def test_logic_interface_social_deduction_flow() -> None:
     gs = _setup_match(3)
     logic = GameStateLogic(gs)
+    sab_id = next(pid for pid, pl in gs.players.items() if pl.role == Role.SABOTEUR)
+    v1, v2 = [pid for pid in gs.players if pid != sab_id]
 
-    # Emergency meeting -> all vote out Saboteur (pid 1) -> VOTE_RESULT + GAME_OVER.
-    meeting_out = logic.handle_action(2, p.make(p.EMERGENCY_MEETING))
-    assert meeting_out == [(None, p.make(p.MEETING_STARTED, caller=2, reason="emergency"))]
+    # Emergency meeting -> all vote out Saboteur -> VOTE_RESULT + GAME_OVER.
+    meeting_out = logic.handle_action(v1, p.make(p.EMERGENCY_MEETING))
+    assert meeting_out == [(None, p.make(p.MEETING_STARTED, caller=v1, reason="emergency"))]
 
-    assert logic.handle_action(1, p.make(p.CAST_VOTE, target=None)) == []
-    assert logic.handle_action(2, p.make(p.CAST_VOTE, target=1)) == []
-    final_out = logic.handle_action(3, p.make(p.CAST_VOTE, target=1))
+    assert logic.handle_action(sab_id, p.make(p.CAST_VOTE, target=None)) == []
+    assert logic.handle_action(v1, p.make(p.CAST_VOTE, target=sab_id)) == []
+    final_out = logic.handle_action(v2, p.make(p.CAST_VOTE, target=sab_id))
     assert final_out == [
-        (None, p.make(p.VOTE_RESULT, ejected=1)),
+        (None, p.make(p.VOTE_RESULT, ejected=sab_id)),
         (None, p.make(p.GAME_OVER, winner="crew")),
     ]

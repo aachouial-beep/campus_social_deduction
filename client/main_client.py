@@ -1,3 +1,4 @@
+import argparse
 import json
 import math
 import os
@@ -299,7 +300,7 @@ class CampusFestClient:
         "Inspecteur du Doyen": ("Neutre", "Fais-toi expulser par vote pour gagner en solitaire !", (255, 215, 75)),
     }
 
-    def __init__(self, incoming_queue=None, outgoing_queue=None):
+    def __init__(self, incoming_queue=None, outgoing_queue=None, default_host="127.0.0.1", default_port="8765"):
         pygame.init()
         self.width, self.height = 1024, 640
         self.screen = pygame.display.set_mode((self.width, self.height))
@@ -339,10 +340,10 @@ class CampusFestClient:
         self.ping_ms = 24
         self.active_minigame = None
 
-        # Champs Menu / Lobby
+       # Champs Menu / Lobby
         self.input_pseudo = "Akram"
-        self.input_ip = "127.0.0.1"
-        self.input_port = "8765"
+        self.input_ip = str(default_host)
+        self.input_port = str(default_port)
         self.active_field = "pseudo"
         self.selected_color_idx = 0
         self.menu_status = ""
@@ -1480,4 +1481,10 @@ class CampusFestClient:
 
 
 if __name__ == "__main__":
-    CampusFestClient().run()
+    parser = argparse.ArgumentParser(description="Campus Fest Client")
+    parser.add_argument("--host", default="127.0.0.1", help="Adresse du serveur")
+    parser.add_argument("--port", default="8765", help="Port du serveur")
+    args = parser.parse_args()
+
+    client = CampusFestClient(default_host=args.host, default_port=args.port)
+    client.run()
